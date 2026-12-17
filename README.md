@@ -42,22 +42,22 @@ from 4D have not yet been confirmed on Windows.
 
 ### Try the sample
 
-1. If you have the ready-to-open sample ZIP, unzip it and open
-   `4D PDF sample.4dbase/Project/Host.4DProject` in 4D. It already contains
-   the component.
-2. In 4D, run the project method `RunSample`. It prints the `PrintFixture`
+The sample's 4D project source is in [`tests/host`](tests/host). A checkout
+does **not** contain a built component or a ready-to-open sample ZIP.
+
+1. Build the component separately using [build and validation](#build-and-validation),
+   then install its `.4dbase` package in `tests/host/Components/`.
+   The packaged component includes its `pdf-printer-control` helper.
+2. Open [`tests/host/Project/Host.4DProject`](tests/host/Project/Host.4DProject)
+   in 4D and run the project method `RunSample`. It prints the `PrintFixture`
    form to `4D PDF sample.pdf` in Documents and asks the OS to open it.
 3. Check the PDF for **PDF print probe**. Before running again, move or rename
    the previous PDF: the component refuses an existing destination. `OPEN URL`
    is called even if printing fails, so an old PDF does not prove a new print.
 
-The sample source is in [`tests/host`](tests/host/Project/Host.4DProject).
-The built component bundles its own `pdf-printer-control` helper; you do not
-install that helper separately. A source checkout contains the helper's source,
-not its executable. To use the source host, first install a built component
-`.4dbase` in `tests/host/Components/`. There is no published component release
-yet; see
-[build and validation](#build-and-validation) to build one.
+A separately prepared sample ZIP, if provided to you, is a different packaged
+copy with its component already included. It is not part of this repository;
+no public download is assumed.
 
 **macOS:** an earlier sample produced a PDF on Apple Silicon. The component returns
 `indeterminate`, even when the PDF is created; inspect the file.
@@ -171,13 +171,20 @@ Windows での 4D からの無言印刷と識別子の伝達はまだ確認で�
 
 ### サンプルを試す
 
-1. 準備済みのサンプル ZIP を展開し、4D で
-   `4D PDF sample.4dbase/Project/Host.4DProject` を開きます。
-   コンポーネントは組み込み済みです。
-2. プロジェクトメソッド `RunSample` を実行します。「書類」フォルダーの
+サンプルの 4D プロジェクトのソースは [`tests/host`](tests/host) にあります。
+チェックアウトにはビルド済みコンポーネントや実行可能なサンプル ZIP は含まれません。
+
+1. [ビルドと検証](#build-and-validation)に従いコンポーネントを別途ビルドし、
+   その `.4dbase` パッケージを `tests/host/Components/` に配置します。
+   パッケージには `pdf-printer-control` ヘルパーが含まれます。
+2. 4D で [`tests/host/Project/Host.4DProject`](tests/host/Project/Host.4DProject)
+   を開き、プロジェクトメソッド `RunSample` を実行します。「書類」フォルダーの
    `4D PDF sample.pdf` が開かれます。中の `PDF print probe` を確認してください。
 3. 再実行前に PDF を移動するか名前を変更してください。印刷に失敗しても
    `OPEN URL` は呼ばれるため、古い PDF と間違えないでください。
+
+別途作成されたサンプル ZIP を受け取った場合、それはコンポーネントを同梱した
+別のパッケージです。このリポジトリには含まれず、公開ダウンロードを前提としません。
 
 以前のサンプルでは macOS の Apple Silicon で PDF の生成を確認しました。戻り値は
 `indeterminate` のため、ファイルを確認してください。ビルド済みコンポーネントには
@@ -257,13 +264,22 @@ transmission de l'identifiant depuis 4D restent à confirmer sous Windows.
 
 ### Essayer l'exemple
 
-1. Décompressez le ZIP d'exemple préparé et ouvrez
-   `4D PDF sample.4dbase/Project/Host.4DProject` dans 4D. Le composant est inclus.
-2. Exécutez la méthode projet `RunSample`. Le fichier
+Le code source du projet 4D d'exemple se trouve dans [`tests/host`](tests/host).
+Le dépôt ne contient ni composant compilé ni ZIP d'exemple prêt à ouvrir.
+
+1. Compilez séparément le composant selon [les instructions de compilation](#build-and-validation),
+   puis installez son paquet `.4dbase` dans `tests/host/Components/`.
+   Ce paquet contient l'outil `pdf-printer-control`.
+2. Ouvrez [`tests/host/Project/Host.4DProject`](tests/host/Project/Host.4DProject)
+   dans 4D et exécutez la méthode projet `RunSample`. Le fichier
    `4D PDF sample.pdf` dans Documents est ouvert : vérifiez le texte
    `PDF print probe`.
 3. Avant de recommencer, déplacez ou renommez le PDF. `OPEN URL` est appelé
    même en cas d'échec : un ancien fichier ne prouve pas une nouvelle impression.
+
+Un ZIP d'exemple préparé séparément, s'il vous est fourni, est une copie
+distincte qui inclut le composant. Il ne fait pas partie de ce dépôt ; aucun
+téléchargement public n'est supposé.
 
 Un exemple antérieur a produit un PDF sur macOS Apple Silicon ; le résultat reste
 `indeterminate`, vérifiez le fichier. Le composant compilé inclut son propre
@@ -346,13 +362,22 @@ PATH und dem globalen Alias. Der dialoglose Druck und die
 
 ### Beispiel ausprobieren
 
-1. Das vorbereitete Beispiel-ZIP entpacken und
-   `4D PDF sample.4dbase/Project/Host.4DProject` in 4D öffnen. Die Komponente
-   ist bereits enthalten.
-2. Die Projektmethode `RunSample` ausführen. In Dokumente wird
+Der Quellcode des 4D-Beispielprojekts liegt in [`tests/host`](tests/host).
+Der Checkout enthält weder eine gebaute Komponente noch ein startfertiges
+Beispiel-ZIP.
+
+1. Die Komponente nach der [Build-Anleitung](#build-and-validation) separat
+   erstellen und ihr `.4dbase`-Paket in `tests/host/Components/` installieren.
+   Das Paket enthält das Hilfsprogramm `pdf-printer-control`.
+2. [`tests/host/Project/Host.4DProject`](tests/host/Project/Host.4DProject)
+   in 4D öffnen und die Projektmethode `RunSample` ausführen. In Dokumente wird
    `4D PDF sample.pdf` geöffnet; den Text `PDF print probe` prüfen.
 3. Vor einem erneuten Versuch die PDF verschieben oder umbenennen. `OPEN URL`
    wird auch bei einem Fehler aufgerufen; eine alte PDF beweist keinen neuen Druck.
+
+Ein separat bereitgestelltes Beispiel-ZIP ist eine andere, bereits mit der
+Komponente ausgestattete Kopie. Es gehört nicht zu diesem Repository; ein
+öffentlicher Download wird nicht vorausgesetzt.
 
 Ein früheres Beispiel erzeugte auf macOS mit Apple Silicon eine PDF. Das Ergebnis
 bleibt `indeterminate`, daher die Datei prüfen. Die gebaute Komponente enthält
@@ -436,12 +461,22 @@ en Windows.
 
 ### Probar el ejemplo
 
-1. Descomprima el ZIP de ejemplo preparado y abra
-   `4D PDF sample.4dbase/Project/Host.4DProject` en 4D. El componente ya está incluido.
-2. Ejecute el método de proyecto `RunSample`. Se abre `4D PDF sample.pdf` en
+El código fuente del proyecto 4D de ejemplo está en [`tests/host`](tests/host).
+La copia del repositorio no incluye el componente compilado ni un ZIP de
+ejemplo listo para abrir.
+
+1. Compile el componente por separado siguiendo las [instrucciones de compilación](#build-and-validation)
+   e instale su paquete `.4dbase` en `tests/host/Components/`. El paquete
+   incluye el ejecutable `pdf-printer-control`.
+2. Abra [`tests/host/Project/Host.4DProject`](tests/host/Project/Host.4DProject)
+   en 4D y ejecute el método de proyecto `RunSample`. Se abre `4D PDF sample.pdf` en
    Documentos; compruebe el texto `PDF print probe`.
 3. Antes de repetir, mueva o cambie el nombre del PDF. `OPEN URL` se llama
    incluso si falla la impresión: un PDF anterior no demuestra una impresión nueva.
+
+Un ZIP de ejemplo preparado por separado, si se lo facilitan, es otra copia
+que ya incluye el componente. No forma parte de este repositorio; no se
+presupone una descarga pública.
 
 Un ejemplo anterior generó un PDF en macOS con Apple Silicon. El resultado sigue
 siendo `indeterminate`, así que compruebe el archivo. El componente compilado
