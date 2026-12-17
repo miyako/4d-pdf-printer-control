@@ -18,7 +18,7 @@ The two platforms use **different PDF printers**:
   Generic PDF driver or Microsoft Print to PDF. The virtual printer processes
   the 4D print job and writes the PDF.
 
-On Windows there are two separate paths:
+On Windows there are three steps:
 
 1. **Set the destination:** the 4D component calls its bundled Rust program,
    `pdf-printer-control.exe`. It checks inputs and forwards the request to
@@ -61,6 +61,7 @@ yet; see
 
 **macOS:** an earlier sample produced a PDF on Apple Silicon. The component returns
 `indeterminate`, even when the PDF is created; inspect the file.
+
 ### Windows setup
 
 The component does **not** install or configure a Windows printer. It needs the
@@ -80,6 +81,7 @@ steps describe setup once that hold is lifted or a trial is authorized:
    installation verification.
 2. Open **Settings → Bluetooth & devices → Printers & scanners** and check
    that **Generic Print to PDF (Silent)** appears.
+
 The helper requires version 0.2.7.0 and verifies the queue's package association.
 No PATH or global execution-alias configuration is required.
 
@@ -98,17 +100,22 @@ prints and closes the job. Adapt the form and action for your document.
 var $printer : cs.PdfPrinter.Printer
 var $target : Text
 var $result : Object
+var $destination : 4D.File
+$destination:=Folder(fk documents folder).file("example.pdf")
 $target:="macOS-universal"
 If (Is Windows)
   $target:="Windows-x64"
 End if
 $printer:=cs.PdfPrinter.Printer.new($target)
 SET PRINT OPTION(Destination option; 3; $destination.platformPath)
-$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+If (OK=1)
+  $result:=$printer.printConfigured(Formula(PrintDocument); Null)
+Else
+  $result:=New object("ok"; False; "error"; New object("code"; "destination_unavailable"; "message"; "Cannot configure PDF destination"))
+End if
 ```
 
-The destination must be a new absolute PDF file. Check `OK` after
-`SET PRINT OPTION` in production. 4D's current printer must support that
+The destination must be a new absolute PDF file. 4D's current printer must support that
 setting; the sample temporarily selects 4D's Generic PDF driver to configure
 it, then restores the original settings. On Windows the actual print still goes
 to **Generic Print to PDF (Silent)**, not Microsoft Print to PDF. Alternatively, keep the explicit-file API
@@ -117,10 +124,16 @@ call `registerConfigured()`, then pass its successful result once to
 `printRegistered($prepared; Formula(PrintDocument); Null)`. A callback may replace `Null`;
 it runs synchronously. The action must open and close the print job. Serialize
 operations sharing print settings. Printing is not atomic; on failure or
-timeout, check for output before retrying. Windows may return `pending`:
+timeout, reconcile before retrying: output may already exist or a registration
+may have been created without an acknowledged response. Windows may return `pending`:
 use `status` or `wait` with `$result.registration.id`.
 See the [Printer API](component/4d-pdf-printer-control/Documentation/Classes/Printer.md)
 for the complete contract and limitations.
+
+On Windows ARM64 using x64-emulated 4D 21.2, a nonprinting check confirmed the
+Unicode destination round-trip and silent-queue printer-mode setting. Windows
+printing, selector propagation, native x64 behavior and the final compiled
+package remain unverified; this is not release acceptance.
 
 ## 日本語
 
@@ -166,13 +179,13 @@ Windows での 4D からの無言印刷と識別子の伝達はまだ確認で�
 3. 再実行前に PDF を移動するか名前を変更してください。印刷に失敗しても
    `OPEN URL` は呼ばれるため、古い PDF と間違えないでください。
 
-macOS の Apple Silicon で PDF の生成を確認済みです。戻り値は
+以前のサンプルでは macOS の Apple Silicon で PDF の生成を確認しました。戻り値は
 `indeterminate` のため、ファイルを確認してください。ビルド済みコンポーネントには
 `pdf-printer-control` ヘルパーが含まれるため、別途インストールする必要はありません。
 Windows では別のアプリ **Generic Print to PDF** が必要です。コンポーネントは
 プリンターやその設定をインストールしません。アプリのインストーラーが
-**Generic Print to PDF (Silent)** などのプリンターと、Windows がプログラムを
-パッケージ固有のクライアントを自動的に登録します。手動での設定は不要です。
+**Generic Print to PDF (Silent)** などのプリンターとパッケージ固有の
+クライアントを自動的に登録します。手動での設定は不要です。
 
 **保留中：** [プリンタープロジェクト](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/README.md)
 では現在、配布と追加の印刷テストを保留しています。以下は保留の解除後、または
@@ -183,6 +196,7 @@ Windows では別のアプリ **Generic Print to PDF** が必要です。コン�
    `Install.cmd` をダブルクリックします。画面の指示に従い、検証の終了を待ちます。
 2. **設定 → Bluetooth とデバイス → プリンターとスキャナー** で
    **Generic Print to PDF (Silent)** があることを確認します。
+
 ヘルパーはバージョン 0.2.7.0 とキューのパッケージとの関連を確認します。
 
 Windows での 4D 印刷の成功とジョブ名の伝達はまだ確認できていません。
@@ -192,7 +206,9 @@ Windows での 4D 印刷の成功とジョブ名の伝達はまだ確認でき�
 
 ```4d
 SET PRINT OPTION(Destination option; 3; $destination.platformPath)
-$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+If (OK=1)
+  $result:=$printer.printConfigured(Formula(PrintDocument); Null)
+End if
 ```
 
 `SET PRINT OPTION` の `OK` を確認してください。設定できない場合、サンプルは
@@ -249,7 +265,7 @@ transmission de l'identifiant depuis 4D restent à confirmer sous Windows.
 3. Avant de recommencer, déplacez ou renommez le PDF. `OPEN URL` est appelé
    même en cas d'échec : un ancien fichier ne prouve pas une nouvelle impression.
 
-La création du PDF a été vérifiée sur macOS Apple Silicon ; le résultat reste
+Un exemple antérieur a produit un PDF sur macOS Apple Silicon ; le résultat reste
 `indeterminate`, vérifiez le fichier. Le composant compilé inclut son propre
 outil `pdf-printer-control` ; aucune installation séparée n'est nécessaire pour
 celui-ci. Sous Windows, il faut aussi l'application distincte **Generic Print to
@@ -269,6 +285,7 @@ Voici les étapes à suivre après la levée de cette restriction ou pour un ess
    et attendez la vérification.
 2. Dans **Paramètres → Bluetooth et appareils → Imprimantes et scanners**,
    vérifiez la présence de **Generic Print to PDF (Silent)**.
+
 L'outil vérifie la version 0.2.7.0 et l'association de la file au paquet.
 
 La réussite de l'impression 4D et la transmission du nom du travail sous Windows
@@ -278,7 +295,9 @@ Avec l'objet `$printer` de type `cs.PdfPrinter.Printer` :
 
 ```4d
 SET PRINT OPTION(Destination option; 3; $destination.platformPath)
-$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+If (OK=1)
+  $result:=$printer.printConfigured(Formula(PrintDocument); Null)
+End if
 ```
 
 Vérifiez `OK` après le réglage. Si nécessaire, l'exemple sélectionne
@@ -335,7 +354,7 @@ PATH und dem globalen Alias. Der dialoglose Druck und die
 3. Vor einem erneuten Versuch die PDF verschieben oder umbenennen. `OPEN URL`
    wird auch bei einem Fehler aufgerufen; eine alte PDF beweist keinen neuen Druck.
 
-Die PDF-Erstellung wurde auf macOS mit Apple Silicon geprüft. Das Ergebnis
+Ein früheres Beispiel erzeugte auf macOS mit Apple Silicon eine PDF. Das Ergebnis
 bleibt `indeterminate`, daher die Datei prüfen. Die gebaute Komponente enthält
 bereits ihr Hilfsprogramm `pdf-printer-control`; dieses muss nicht separat
 installiert werden. Unter Windows ist zusätzlich die separate Anwendung
@@ -355,6 +374,7 @@ Schritte gelten nach Aufhebung der Sperre oder für einen genehmigten Test:
    folgen und die Installationsprüfung abwarten.
 2. Unter **Einstellungen → Bluetooth und Geräte → Drucker und Scanner** prüfen,
    ob **Generic Print to PDF (Silent)** angezeigt wird.
+
 Das Hilfsprogramm prüft Version 0.2.7.0 und die Paketzuordnung der Warteschlange.
 
 Ein erfolgreicher 4D-Druck und die Übertragung des Auftragsnamens unter Windows
@@ -365,7 +385,9 @@ Mit `$printer` vom Typ `cs.PdfPrinter.Printer`:
 
 ```4d
 SET PRINT OPTION(Destination option; 3; $destination.platformPath)
-$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+If (OK=1)
+  $result:=$printer.printConfigured(Formula(PrintDocument); Null)
+End if
 ```
 
 Prüfen Sie `OK` nach dem Setzen. Bei Bedarf wählt das Beispiel zum Konfigurieren
@@ -421,7 +443,7 @@ en Windows.
 3. Antes de repetir, mueva o cambie el nombre del PDF. `OPEN URL` se llama
    incluso si falla la impresión: un PDF anterior no demuestra una impresión nueva.
 
-La creación del PDF se verificó en macOS con Apple Silicon. El resultado sigue
+Un ejemplo anterior generó un PDF en macOS con Apple Silicon. El resultado sigue
 siendo `indeterminate`, así que compruebe el archivo. El componente compilado
 ya incluye su ejecutable auxiliar `pdf-printer-control`; no necesita instalarlo
 por separado. En Windows también hace falta la aplicación independiente
@@ -441,6 +463,7 @@ pasos se aplican cuando se levante la restricción o se autorice una prueba:
    espere la verificación.
 2. En **Configuración → Bluetooth y dispositivos → Impresoras y escáneres**,
    compruebe que aparece **Generic Print to PDF (Silent)**.
+
 El programa comprueba la versión 0.2.7.0 y la asociación de la cola al paquete.
 
 La impresión correcta desde 4D y la transmisión del nombre del trabajo aún no
@@ -451,7 +474,9 @@ Con `$printer` de tipo `cs.PdfPrinter.Printer`:
 
 ```4d
 SET PRINT OPTION(Destination option; 3; $destination.platformPath)
-$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+If (OK=1)
+  $result:=$printer.printConfigured(Formula(PrintDocument); Null)
+End if
 ```
 
 Compruebe `OK` después de configurar. Si es necesario, el ejemplo selecciona
