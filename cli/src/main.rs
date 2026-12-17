@@ -1,6 +1,9 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
+#[cfg(windows)]
+mod windows_printer;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn quote(value: &str) -> String {
@@ -113,7 +116,11 @@ fn forward(command: &str, operand: &str) -> i32 {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
 
-    match Command::new("generic-pdf.exe")
+    let client = match windows_printer::client_path(command == "register") {
+        Ok(path) => path,
+        Err(message) => return error("printer_unavailable", &message),
+    };
+    match Command::new(&client)
         .args([command, operand])
         .creation_flags(0x08000000)
         .output()

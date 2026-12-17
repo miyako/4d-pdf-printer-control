@@ -3,8 +3,10 @@ var $ignored : Integer
 var $parameter; $name; $target : Text
 var $folderPath : Text
 var $request; $result; $report : Object
+var $prepared : Object
 var $tool : cs.PdfPrinter.Printer
 var $requestFile; $statusFile : 4D.File
+var $configuredFile : 4D.File
 var $renamedExecutable : 4D.File
 var $cases : Collection
 var $invalid : Variant
@@ -80,6 +82,28 @@ HOST_Phase:="destination and callback"
 $result:=$tool.validateDestination($requestFile.parent.file("fixture.pdf"))
 $report.destination:=$result
 If (Not($result.ok))
+	$report.success:=False
+End if
+$configuredFile:=$requestFile.parent.file("fixture.pdf")
+$result:=$tool._destinationFromOption(3; $configuredFile.platformPath)
+$report.configuredDestination:=New object("ok"; $result.ok)
+If (Not($result.ok))
+	$report.success:=False
+End if
+$result:=$tool._destinationFromOption(2; $configuredFile.platformPath)
+$report.platformDestinationMode:=New object("matches"; ($result.ok=Is Windows))
+If (Not($report.platformDestinationMode.matches))
+	$report.success:=False
+End if
+$report.invalidDestinationMode:=$tool._destinationFromOption(1; $configuredFile.platformPath)
+$report.emptyDestination:=$tool._destinationFromOption(3; "")
+$report.invalidPreparation:=$tool.printRegistered(Null; Formula(ProbeAction); Null)
+$prepared:=New object("ok"; True; "consumed"; True; "destination"; $configuredFile; "registeredPath"; $configuredFile.platformPath; "value"; New object())
+$report.consumedPreparation:=$tool.printRegistered($prepared; Formula(ProbeAction); Null)
+$prepared.consumed:=False
+$prepared.registeredPath:=$configuredFile.platformPath+"other"
+$report.changedPreparation:=$tool.printRegistered($prepared; Formula(ProbeAction); Null)
+If ($report.invalidDestinationMode.ok | $report.emptyDestination.ok | $report.invalidPreparation.ok | $report.consumedPreparation.ok | $report.changedPreparation.ok)
 	$report.success:=False
 End if
 HOST_CallbackResult:=Null
