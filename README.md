@@ -5,6 +5,41 @@
 
 ## English
 
+### How printing works
+
+The two platforms use **different PDF printers**:
+
+- **macOS:** the component selects 4D's built-in **Generic PDF driver** and
+  sets the output file in 4D's print settings. Your 4D print method produces
+  the document. The bundled Rust helper validates the destination; the
+  Windows printer application is not used.
+- **Windows:** the component selects **Generic Print to PDF (Silent)**, a
+  virtual printer supplied by a separate application. This is **not** 4D's
+  Generic PDF driver or Microsoft Print to PDF. The virtual printer processes
+  the 4D print job and writes the PDF.
+
+On Windows there are two separate paths:
+
+1. **Set the destination:** the 4D component calls its bundled Rust program,
+   `pdf-printer-control.exe`. It checks inputs and forwards the request to
+   `generic-pdf.exe`, the command-line client installed with the printer
+   application. That client registers the requested file and returns a unique
+   selector (a matching token).
+2. **Print:** the component selects the Silent printer, sets the selector as
+   the print job's document name, and tells the client the job is about to be
+   submitted. It then calls your 4D print method. The printer application uses
+   the matching selector to associate that job with the registered file.
+3. **Check:** if no earlier error occurred, the component asks the client for
+   the job status after the print method returns and settings restoration is
+   attempted. It may still be `pending`; a failure or timeout can be indeterminate.
+
+`generic-pdf.exe` is the printer application's client, **not** the printer
+itself. The Rust helper is an adapter between 4D and that client; it is **not**
+a PDF printer either. Windows uses the application's execution alias, a
+registered command name, to find `generic-pdf.exe`. See [Windows setup](#windows-setup)
+for how it is installed and checked. Silent printing and selector propagation
+from 4D have not yet been confirmed on Windows.
+
 ### Try the sample
 
 1. If you have the ready-to-open sample ZIP, unzip it and open
@@ -90,6 +125,38 @@ for the complete contract and limitations.
 
 ## 日本語
 
+### 印刷の仕組み
+
+両 OS では **異なる PDF プリンター** を使用します。
+
+- **macOS：** 4D 標準の **Generic PDF driver** を選び、4D の印刷設定に
+  出力先を指定します。4D の印刷メソッドが文書を印刷します。組み込みの Rust
+  ヘルパーは出力先を検証し、Windows のプリンターアプリは使用しません。
+- **Windows：** 別途インストールするアプリの仮想プリンター
+  **Generic Print to PDF (Silent)** を選びます。これは 4D の Generic PDF driver
+  や Microsoft Print to PDF とは別物です。この仮想プリンターが 4D の印刷ジョブを
+  処理して PDF を作成します。
+
+Windows では次の順に動作します。
+
+1. **出力先の登録：** コンポーネントは同梱の Rust プログラム
+   `pdf-printer-control.exe` を呼びます。このプログラムは入力を検証し、
+   プリンターアプリに付属するコマンド用プログラム `generic-pdf.exe` に要求を
+   渡します。後者が保存先を登録し、対応付け用の固有の識別子（selector）を返します。
+2. **印刷：** コンポーネントは Silent プリンターを選び、識別子を印刷ジョブの
+   文書名に設定します。送信直前であることをコマンド用プログラムに通知してから、
+   4D の印刷メソッドを呼びます。プリンターアプリは識別子が一致するジョブを
+   登録済みの保存先に対応付けます。
+3. **確認：** 印刷メソッドの終了と設定の復元を試みた後、エラーがなければ
+   コンポーネントは状態を一度問い合わせます。`pending`（処理中）の場合や、
+   失敗・タイムアウト時に結果を確定できない場合があります。
+
+`generic-pdf.exe` はプリンターアプリへの操作窓口であり、プリンターそのものでは
+ありません。Rust ヘルパーは 4D とその操作窓口をつなぐプログラムで、これも
+プリンターではありません。Windows が `generic-pdf.exe` を見つけるために
+登録する名前がアプリ実行エイリアスです。設定方法は下記を参照してください。
+Windows での 4D からの無言印刷と識別子の伝達はまだ確認できていません。
+
 ### サンプルを試す
 
 1. 準備済みのサンプル ZIP を展開し、4D で
@@ -131,6 +198,42 @@ Windows での 4D 印刷の成功とジョブ名の伝達はまだ確認でき�
 ソースから試すには、[英語の手順](#try-the-sample)を参照してください。
 
 ## Français
+
+### Comment fonctionne l'impression
+
+Les deux systèmes utilisent des **imprimantes PDF différentes** :
+
+- **macOS :** le composant sélectionne le **Generic PDF driver** intégré à 4D
+  et définit le fichier de destination dans les réglages d'impression de 4D.
+  Votre méthode 4D imprime le document. L'outil Rust inclus vérifie la
+  destination ; l'application d'impression Windows n'est pas utilisée.
+- **Windows :** le composant sélectionne **Generic Print to PDF (Silent)**,
+  une imprimante virtuelle fournie par une application distincte. Ce n'est ni
+  le Generic PDF driver de 4D ni Microsoft Print to PDF. L'imprimante virtuelle
+  traite le travail 4D et produit le PDF.
+
+Sous Windows, voici les étapes :
+
+1. **Destination :** le composant appelle son programme Rust inclus,
+   `pdf-printer-control.exe`. Celui-ci vérifie les entrées et transmet la
+   demande à `generic-pdf.exe`, le programme de commande installé avec
+   l'imprimante. Ce dernier enregistre le fichier demandé et renvoie un
+   identifiant unique de correspondance (*selector*).
+2. **Impression :** le composant sélectionne l'imprimante Silent, place cet
+   identifiant dans le nom du document du travail et indique au programme que
+   le travail va être soumis. Il appelle ensuite votre méthode d'impression 4D.
+   L'application d'impression associe le travail au fichier enregistré grâce à
+   cet identifiant.
+3. **Vérification :** après le retour de la méthode et la tentative de
+   restauration des réglages, le composant demande l'état si aucune erreur
+   n'est survenue. Il peut être `pending` (en attente) ; un échec ou un délai
+   expiré peut rester indéterminé.
+
+`generic-pdf.exe` est le client de l'application, **pas** l'imprimante. L'outil
+Rust relie 4D à ce client et n'est pas non plus une imprimante. Windows trouve
+`generic-pdf.exe` grâce à son alias, un nom de commande enregistré ; son
+installation est décrite ci-dessous. L'impression sans dialogue et la
+transmission de l'identifiant depuis 4D restent à confirmer sous Windows.
 
 ### Essayer l'exemple
 
@@ -179,6 +282,42 @@ ne sont pas encore confirmées. Pour les sources, voir les [instructions en angl
 
 ## Deutsch
 
+### So funktioniert der Druck
+
+Die beiden Plattformen verwenden **unterschiedliche PDF-Drucker**:
+
+- **macOS:** Die Komponente wählt den in 4D eingebauten **Generic PDF driver**
+  und setzt die Zieldatei in den 4D-Druckeinstellungen. Ihre 4D-Druckmethode
+  druckt das Dokument. Das enthaltene Rust-Hilfsprogramm prüft das Ziel; die
+  Windows-Druckeranwendung wird nicht verwendet.
+- **Windows:** Die Komponente wählt **Generic Print to PDF (Silent)**, einen
+  virtuellen Drucker aus einer separaten Anwendung. Dieser ist weder der
+  Generic PDF driver von 4D noch Microsoft Print to PDF. Der virtuelle Drucker
+  verarbeitet den 4D-Druckauftrag und erstellt das PDF.
+
+Unter Windows läuft es so ab:
+
+1. **Ziel registrieren:** Die Komponente ruft ihr enthaltenes Rust-Programm
+   `pdf-printer-control.exe` auf. Dieses prüft die Eingaben und leitet sie an
+   `generic-pdf.exe` weiter, das mit der Druckeranwendung installierte
+   Befehlsprogramm. Dieses registriert die Zieldatei und gibt eine eindeutige
+   Kennung (*selector*) zur Zuordnung zurück.
+2. **Drucken:** Die Komponente wählt den Silent-Drucker, setzt die Kennung
+   als Dokumentnamen des Druckauftrags und meldet dem Befehlsprogramm die
+   bevorstehende Übermittlung. Danach ruft sie Ihre 4D-Druckmethode auf. Die
+   Druckeranwendung ordnet den Auftrag anhand der Kennung der registrierten
+   Datei zu.
+3. **Prüfen:** Nach Rückkehr der Druckmethode und dem Versuch, die Einstellungen
+   wiederherzustellen, fragt die Komponente bei fehlerfreiem Ablauf den
+   Auftragsstatus ab. Er kann noch `pending` (ausstehend) sein; Fehler oder
+   Zeitüberschreitungen können ein unbestimmtes Ergebnis hinterlassen.
+
+`generic-pdf.exe` ist der Client der Druckeranwendung, **nicht** der Drucker.
+Das Rust-Hilfsprogramm verbindet 4D mit diesem Client und ist ebenfalls kein
+Drucker. Windows findet `generic-pdf.exe` über seinen registrierten Befehlsnamen,
+den Ausführungsalias; Einrichtung siehe unten. Der dialoglose Druck und die
+Übertragung der Kennung aus 4D sind unter Windows noch nicht bestätigt.
+
 ### Beispiel ausprobieren
 
 1. Das vorbereitete Beispiel-ZIP entpacken und
@@ -226,6 +365,42 @@ sind noch nicht bestätigt.
 Für den Quellcode siehe die [englische Anleitung](#try-the-sample).
 
 ## Español
+
+### Cómo funciona la impresión
+
+Las dos plataformas usan **impresoras PDF distintas**:
+
+- **macOS:** el componente selecciona el **Generic PDF driver** integrado en
+  4D y establece el archivo de destino en los ajustes de impresión de 4D. Su
+  método de impresión de 4D imprime el documento. El ejecutable Rust incluido
+  valida el destino; no se usa la aplicación de impresora de Windows.
+- **Windows:** el componente selecciona **Generic Print to PDF (Silent)**, una
+  impresora virtual de una aplicación independiente. No es el Generic PDF driver
+  de 4D ni Microsoft Print to PDF. La impresora virtual procesa el trabajo de
+  4D y genera el PDF.
+
+En Windows el proceso es el siguiente:
+
+1. **Registrar el destino:** el componente llama a su programa Rust incluido,
+   `pdf-printer-control.exe`. Este valida las entradas y pasa la petición a
+   `generic-pdf.exe`, el programa de comandos instalado con la impresora. Este
+   registra el archivo solicitado y devuelve un identificador único (*selector*)
+   para asociarlo al trabajo.
+2. **Imprimir:** el componente selecciona la impresora Silent, pone el
+   identificador como nombre del documento del trabajo y avisa al programa
+   de que va a enviarlo. Después llama a su método de impresión de 4D. La
+   aplicación de impresión utiliza el identificador para asociar el trabajo
+   con el archivo registrado.
+3. **Comprobar:** tras volver del método e intentar restaurar los ajustes, si
+   no hubo errores el componente consulta el estado. Puede seguir en `pending`
+   (pendiente); un fallo o tiempo de espera puede dejar un resultado indeterminado.
+
+`generic-pdf.exe` es el cliente de la aplicación de impresora, **no** la
+impresora. El ejecutable Rust conecta 4D con ese cliente y tampoco es una
+impresora. Windows encuentra `generic-pdf.exe` mediante su alias, un nombre de
+comando registrado; la instalación se explica más abajo. La impresión sin
+diálogo y la transmisión del identificador desde 4D aún no están confirmadas
+en Windows.
 
 ### Probar el ejemplo
 
