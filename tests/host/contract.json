@@ -12,6 +12,13 @@
     ],
     "assertions": [
       {"path": "/destination/ok", "equals": true},
+      {"path": "/configuredDestination/ok", "equals": true},
+      {"path": "/platformDestinationMode/matches", "equals": true},
+      {"path": "/invalidDestinationMode/error/code", "equals": "invalid_destination"},
+      {"path": "/emptyDestination/error/code", "equals": "invalid_destination"},
+      {"path": "/invalidPreparation/error/code", "equals": "invalid_argument"},
+      {"path": "/consumedPreparation/error/code", "equals": "invalid_argument"},
+      {"path": "/changedPreparation/error/code", "equals": "invalid_argument"},
       {"path": "/printInvalid/ok", "equals": false},
       {"path": "/printInvalid/error/code", "equals": "invalid_argument"},
       {"path": "/callback/error/code", "equals": "invalid_argument"},

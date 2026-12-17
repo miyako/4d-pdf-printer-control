@@ -59,7 +59,7 @@ not its executable. To use the source host, first install a built component
 yet; see
 [build and validation](#build-and-validation) to build one.
 
-**macOS:** the sample produced a PDF on Apple Silicon. The component returns
+**macOS:** an earlier sample produced a PDF on Apple Silicon. The component returns
 `indeterminate`, even when the PDF is created; inspect the file.
 ### Windows setup
 
@@ -89,8 +89,8 @@ on Windows.
 ### Use in your project
 
 Install the component in the host's `Components/` folder. The sample's
-[`SamplePDF`](tests/host/Project/Sources/Methods/SamplePDF.4dm) calls
-`cs.PdfPrinter.Printer.print` with a destination and a formula;
+[`SamplePDF`](tests/host/Project/Sources/Methods/SamplePDF.4dm) configures
+the existing print destination and calls `printConfigured` with a formula;
 [`ProbeAction`](tests/host/Project/Sources/Methods/ProbeAction.4dm) opens,
 prints and closes the job. Adapt the form and action for your document.
 
@@ -103,10 +103,18 @@ If (Is Windows)
   $target:="Windows-x64"
 End if
 $printer:=cs.PdfPrinter.Printer.new($target)
-$result:=$printer.print($destination; Formula(PrintDocument); Null)
+SET PRINT OPTION(Destination option; 3; $destination.platformPath)
+$result:=$printer.printConfigured(Formula(PrintDocument); Null)
 ```
 
-`$destination` is a new absolute `4D.File`. A callback may replace `Null`;
+The destination must be a new absolute PDF file. Check `OK` after
+`SET PRINT OPTION` in production. 4D's current printer must support that
+setting; the sample temporarily selects 4D's Generic PDF driver to configure
+it, then restores the original settings. On Windows the actual print still goes
+to **Generic Print to PDF (Silent)**, not Microsoft Print to PDF. Alternatively, keep the explicit-file API
+`print($destination; Formula(PrintDocument); Null)`. For split-phase printing,
+call `registerConfigured()`, then pass its successful result once to
+`printRegistered($prepared; Formula(PrintDocument); Null)`. A callback may replace `Null`;
 it runs synchronously. The action must open and close the print job. Serialize
 operations sharing print settings. Printing is not atomic; on failure or
 timeout, check for output before retrying. Windows may return `pending`:
@@ -180,6 +188,19 @@ Windows では別のアプリ **Generic Print to PDF** が必要です。コン�
 Windows での 4D 印刷の成功とジョブ名の伝達はまだ確認できていません。
 ソースから試すには、[英語の手順](#try-the-sample)を参照してください。
 
+既存の印刷先を使う最小例（`$printer` は `cs.PdfPrinter.Printer`）:
+
+```4d
+SET PRINT OPTION(Destination option; 3; $destination.platformPath)
+$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+```
+
+`SET PRINT OPTION` の `OK` を確認してください。設定できない場合、サンプルは
+一時的に 4D の Generic PDF driver を選びます。Windows の実際の印刷先は
+Silent キューです。明示的なファイル指定の
+`print` も利用できます。分割する場合は `registerConfigured()` の成功結果を
+`printRegistered` に一度だけ渡します。
+
 ## Français
 
 ### Comment fonctionne l'impression
@@ -252,6 +273,19 @@ L'outil vérifie la version 0.2.7.0 et l'association de la file au paquet.
 
 La réussite de l'impression 4D et la transmission du nom du travail sous Windows
 ne sont pas encore confirmées. Pour les sources, voir les [instructions en anglais](#try-the-sample).
+
+Avec l'objet `$printer` de type `cs.PdfPrinter.Printer` :
+
+```4d
+SET PRINT OPTION(Destination option; 3; $destination.platformPath)
+$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+```
+
+Vérifiez `OK` après le réglage. Si nécessaire, l'exemple sélectionne
+temporairement le pilote PDF générique de 4D pour la configuration ; sous
+Windows, l'impression utilise bien la file Silent. `print` accepte toujours un fichier explicite ;
+pour séparer les étapes, passez une seule fois le résultat de
+`registerConfigured()` à `printRegistered`.
 
 ## Deutsch
 
@@ -327,6 +361,19 @@ Ein erfolgreicher 4D-Druck und die Übertragung des Auftragsnamens unter Windows
 sind noch nicht bestätigt.
 Für den Quellcode siehe die [englische Anleitung](#try-the-sample).
 
+Mit `$printer` vom Typ `cs.PdfPrinter.Printer`:
+
+```4d
+SET PRINT OPTION(Destination option; 3; $destination.platformPath)
+$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+```
+
+Prüfen Sie `OK` nach dem Setzen. Bei Bedarf wählt das Beispiel zum Konfigurieren
+vorübergehend den generischen PDF-Treiber von 4D; unter Windows erfolgt der
+eigentliche Druck über die Silent-Warteschlange. `print` akzeptiert weiterhin eine explizite
+Datei; für getrennte Schritte das Ergebnis von `registerConfigured()` einmal
+an `printRegistered` übergeben.
+
 ## Español
 
 ### Cómo funciona la impresión
@@ -399,6 +446,19 @@ El programa comprueba la versión 0.2.7.0 y la asociación de la cola al paquete
 La impresión correcta desde 4D y la transmisión del nombre del trabajo aún no
 están confirmadas en Windows.
 Para usar el código fuente, consulte las [instrucciones en inglés](#try-the-sample).
+
+Con `$printer` de tipo `cs.PdfPrinter.Printer`:
+
+```4d
+SET PRINT OPTION(Destination option; 3; $destination.platformPath)
+$result:=$printer.printConfigured(Formula(PrintDocument); Null)
+```
+
+Compruebe `OK` después de configurar. Si es necesario, el ejemplo selecciona
+temporalmente el controlador PDF genérico de 4D para configurar; en Windows
+la impresión se envía a la cola Silent. `print` sigue aceptando un archivo
+explícito; para separar las fases, pase una sola vez el resultado de
+`registerConfigured()` a `printRegistered`.
 
 ## Maintainer reference
 

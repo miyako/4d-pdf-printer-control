@@ -16,12 +16,18 @@ Function validateDestination($destination : 4D.File)->$result : Object
 	$result:=This._decode(This._cli.execute(New collection("validate-destination"; $destination)); "destination")
 
 Function register($destination : 4D.File)->$result : Object
+	var $registration : Object
 	$result:=This.validateDestination($destination)
 	If (Not($result.ok))
 		return $result
 	End if
 	If (Is Windows)
-		$result:=This._registration(This._cli.execute(New collection("register"; $destination)))
+		$registration:=This._registration(This._cli.execute(New collection("register"; $destination)))
+		If ($registration.ok)
+			$result:=$registration
+		Else
+			$result:=New object("ok"; False; "error"; New object("code"; "indeterminate"; "message"; "Registration was not confirmed; an unknown registration may exist. Do not retry blindly"); "result"; $registration)
+		End if
 	End if
 
 Function submitted($id : Text)->$result : Object
@@ -60,8 +66,142 @@ Function wait($id : Text; $attempts : Integer; $callback : 4D.Function)->$result
 	$result:=This._notify($callback; $result)
 
 Function print($destination : 4D.File; $action : 4D.Function; $callback : 4D.Function)->$result : Object
-	$result:=This._print($destination; $action)
+	$result:=This._print($destination; $action; Null)
 	$result:=This._notify($callback; $result)
+
+Function printConfigured($action : 4D.Function; $callback : 4D.Function)->$result : Object
+	$result:=This._configuredDestination()
+	If ($result.ok)
+		$result:=This._print($result.destination; $action; Null)
+	End if
+	$result:=This._notify($callback; $result)
+
+Function registerConfigured()->$result : Object
+	var $destination : 4D.File
+	$result:=This._configuredDestination()
+	If (Not($result.ok))
+		return $result
+	End if
+	$destination:=$result.destination
+	If ($destination.exists)
+		return New object("ok"; False; "error"; New object("code"; "destination_exists"; "message"; "Destination already exists"))
+	End if
+	$result:=This.register($destination)
+	If ($result.ok)
+		$result.destination:=$destination
+		$result.registeredPath:=$destination.platformPath
+		$result.consumed:=False
+	End if
+
+Function printRegistered($preparation : Object; $action : 4D.Function; $callback : 4D.Function)->$result : Object
+	var $valid : Boolean
+	var $registration : Object
+	var $previous : Text
+	var $serialized : Text
+	var $errors : Collection
+	var CLI_LastErrors : Collection
+	If ($action=Null)
+		$result:=New object("ok"; False; "error"; New object("code"; "invalid_argument"; "message"; "A print Formula is required"))
+		return This._notify($callback; $result)
+	End if
+	$valid:=False
+	If ($preparation#Null)
+		If (Value type($preparation.ok)=Is Boolean)
+			If ($preparation.ok)
+				If (Value type($preparation.consumed)=Is Boolean)
+					If (Not($preparation.consumed))
+						If (Value type($preparation.destination)=Is object)
+							If (OB Instance of($preparation.destination; 4D.File))
+								If (Value type($preparation.registeredPath)=Is text)
+									If (Length($preparation.registeredPath)=Length($preparation.destination.platformPath))
+										If (Position($preparation.registeredPath; $preparation.destination.platformPath; *)=1)
+											If (Value type($preparation.value)=Is object)
+												$valid:=True
+											End if
+										End if
+									End if
+								End if
+							End if
+						End if
+					End if
+				End if
+			End if
+		End if
+	End if
+	If ($valid & Is Windows)
+		$previous:=Method called on error(ek local)
+		CLI_LastErrors:=Null
+		ON ERR CALL("_CaptureError"; ek local)
+		$serialized:=JSON Stringify($preparation.value)
+		ON ERR CALL($previous; ek local)
+		$errors:=CLI_LastErrors
+		CLI_LastErrors:=Null
+		If ($errors=Null)
+			$registration:=This._registration(New object("ok"; True; "stdout"; $serialized))
+			$valid:=$registration.ok
+		Else
+			$valid:=False
+		End if
+	End if
+	If ($valid)
+		$preparation.consumed:=True
+		$result:=This._print($preparation.destination; $action; $preparation)
+		If (Is Windows)
+			$result.registration:=$preparation.value
+		End if
+	Else
+		$result:=New object("ok"; False; "error"; New object("code"; "invalid_argument"; "message"; "An unused configured registration is required"))
+	End if
+	$result:=This._notify($callback; $result)
+
+Function _configuredDestination()->$result : Object
+	var $mode; $optionOK : Integer
+	var $path; $previous : Text
+	var $errors : Collection
+	var CLI_LastErrors : Collection
+	$previous:=Method called on error(ek local)
+	CLI_LastErrors:=Null
+	ON ERR CALL("_CaptureError"; ek local)
+	GET PRINT OPTION(Destination option; $mode; $path)
+	$optionOK:=OK
+	ON ERR CALL($previous; ek local)
+	$errors:=CLI_LastErrors
+	CLI_LastErrors:=Null
+	If (($errors#Null) | ($optionOK#1))
+		return New object("ok"; False; "error"; New object("code"; "destination_unavailable"; "message"; "Cannot read the configured print destination"; "details"; $errors))
+	End if
+	$result:=This._destinationFromOption($mode; $path)
+
+Function _destinationFromOption($mode : Integer; $path : Text)->$result : Object
+	var $destination : 4D.File
+	var $previous : Text
+	var $errors : Collection
+	var $validMode : Boolean
+	var CLI_LastErrors : Collection
+	$validMode:=($mode=3)
+	If (Is Windows & ($mode=2))
+		$validMode:=True
+	End if
+	If (Not($validMode) | ($path="") | (Position(Char(0); $path; *)>0))
+		return New object("ok"; False; "error"; New object("code"; "invalid_destination"; "message"; "A configured PDF destination with an absolute path is required"))
+	End if
+	$previous:=Method called on error(ek local)
+	CLI_LastErrors:=Null
+	ON ERR CALL("_CaptureError"; ek local)
+	$destination:=File($path; fk platform path)
+	ON ERR CALL($previous; ek local)
+	$errors:=CLI_LastErrors
+	CLI_LastErrors:=Null
+	If (($errors#Null) | ($destination=Null))
+		return New object("ok"; False; "error"; New object("code"; "invalid_destination"; "message"; "The configured destination is not an absolute platform file path"; "details"; $errors))
+	End if
+	If ((Length($destination.platformPath)#Length($path)) | (Position($path; $destination.platformPath; *)#1))
+		return New object("ok"; False; "error"; New object("code"; "invalid_destination"; "message"; "The configured destination did not round-trip as a platform path"))
+	End if
+	$result:=This.validateDestination($destination)
+	If ($result.ok)
+		$result.destination:=$destination
+	End if
 
 Function _notify($callback : 4D.Function; $result : Object)->$notified : Object
 	var $previous : Text
@@ -82,7 +222,7 @@ Function _notify($callback : 4D.Function; $result : Object)->$notified : Object
 	End if
 	$notified:=$result
 
-Function _print($destination : 4D.File; $action : 4D.Function)->$result : Object
+Function _print($destination : 4D.File; $action : 4D.Function; $preparation : Object)->$result : Object
 	var $settings : Blob
 	var $saved; $restored; $optionOK : Integer
 	var $oldPrinter; $previous; $id; $selector : Text
@@ -112,7 +252,11 @@ Function _print($destination : 4D.File; $action : 4D.Function)->$result : Object
 	If (($errors#Null) | ($saved#1))
 		return New object("ok"; False; "error"; New object("code"; "settings_unavailable"; "message"; "Cannot save current print settings"; "details"; $errors))
 	End if
-	$registration:=This.register($destination)
+	If ($preparation=Null)
+		$registration:=This.register($destination)
+	Else
+		$registration:=$preparation
+	End if
 	If (Not($registration.ok))
 		return $registration
 	End if
@@ -140,7 +284,7 @@ Function _print($destination : 4D.File; $action : 4D.Function)->$result : Object
 		CLI_LastErrors:=Null
 		ON ERR CALL("_CaptureError"; ek local)
 		If (Is Windows)
-			SET PRINT OPTION(Spooler document name option; $selector)
+			SET PRINT OPTION(Destination option; 1)
 		Else
 			SET PRINT OPTION(Destination option; 3; $destination.platformPath)
 		End if
@@ -150,10 +294,33 @@ Function _print($destination : 4D.File; $action : 4D.Function)->$result : Object
 		CLI_LastErrors:=Null
 		$selected:=(($errors=Null) & ($optionOK=1))
 	End if
+	If ($selected & Is Windows)
+		$previous:=Method called on error(ek local)
+		CLI_LastErrors:=Null
+		ON ERR CALL("_CaptureError"; ek local)
+		SET PRINT OPTION(Spooler document name option; $selector)
+		$optionOK:=OK
+		ON ERR CALL($previous; ek local)
+		$errors:=CLI_LastErrors
+		CLI_LastErrors:=Null
+		$selected:=(($errors=Null) & ($optionOK=1))
+	End if
 	$submissionAttempted:=False
 	If ($selected & Is Windows)
 		$submissionAttempted:=True
+		$previous:=Method called on error(ek local)
+		CLI_LastErrors:=Null
+		ON ERR CALL("_CaptureError"; ek local)
 		$submission:=This.submitted($id)
+		ON ERR CALL($previous; ek local)
+		$errors:=CLI_LastErrors
+		CLI_LastErrors:=Null
+		If ($errors#Null)
+			$submission:=New object("ok"; False; "error"; New object("code"; "indeterminate"; "message"; "Submission raised an error"; "details"; $errors))
+		End if
+		If ($submission=Null)
+			$submission:=New object("ok"; False; "error"; New object("code"; "indeterminate"; "message"; "Submission returned no result"))
+		End if
 		$selected:=$submission.ok
 	End if
 	If ($selected)
