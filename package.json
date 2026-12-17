@@ -1,8 +1,8 @@
 {
-  "name": "4d-component-template",
+  "name": "4d-pdf-printer-control",
   "version": "0.1.0",
   "private": true,
-  "description": "Deterministic UTF-8 greeting example",
+  "description": "Control registered PDF printing destinations and report outcomes",
   "license": "MIT",
   "tool": {
     "platform": "macos",

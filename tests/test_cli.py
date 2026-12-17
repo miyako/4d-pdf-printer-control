@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STARTERS = ROOT / "cli-starters"
 ERROR = (
     b'{"protocol":1,"error":{"code":"invalid_arguments","message":'
-    b'"expected greet --name <non-empty UTF-8 name> or --version"}}\n'
+    b'"expected --version, capabilities, or inspect-argument/validate-id/validate-destination/'
+    b'register/submitted/status/cancel with one operand"}}\n'
 )
 
 
@@ -131,40 +132,45 @@ class ContractTests:
     def test_version(self):
         self.assert_result(["--version"], 0, b'{"protocol":1,"version":"0.1.0"}\n', b"")
 
-    def test_name(self):
+    def test_destination(self):
         self.assertIn(" ", str(self.executable))
-        name = '😀 "quoted" \\backslash; \'$()\''
+        name = str(self.executable.parent / '😀 "quoted" ; $()' / "output.pdf")
         self.assert_result(
-            ["greet", "--name", name], 0,
-            json_line({"protocol": 1, "message": "Hello, " + name + "!"}), b"",
+            ["validate-destination", name], 0,
+            json_line({"protocol": 1, "destination": name}), b"",
         )
 
-    def test_names(self):
-        names = [
-            "World", "two words", " ", " leading and trailing ",
-            "世界 café 😀", 'a"b\\c', "line\nbreak", "\t\r\b\f",
-            "".join(chr(value) for value in range(1, 32)),
-            "<>&/\u2028\u2029", "\u007f\u0080\u07ff\u0800\uffff\U0010ffff",
-            "--version", "$(echo not-executed); `echo nope`",
-        ]
-        for name in names:
-            with self.subTest(name=name):
+    def test_registration_ids(self):
+        registration = "0123456789abcdef0123456789abcdef"
+        self.assert_result(
+            ["validate-id", registration], 0,
+            json_line({"protocol": 1, "id": registration}), b"",
+        )
+        for value in ["", "bad", registration.upper(), registration[:-1], registration + "0"]:
+            with self.subTest(value=value):
                 self.assert_result(
-                    ["greet", "--name", name], 0,
-                    json_line({"protocol": 1, "message": "Hello, " + name + "!"}), b"",
+                    ["validate-id", value], 2, b"",
+                    json_line({"protocol": 1, "error": {
+                        "code": "invalid_id", "message": "invalid registration id: " + value,
+                    }}),
                 )
+
+    def test_relative_destination_rejected(self):
+        self.assert_result(
+            ["validate-destination", "relative.pdf"], 2, b"",
+            json_line({"protocol": 1, "error": {
+                "code": "invalid_destination",
+                "message": "destination must be an absolute PDF path: relative.pdf",
+            }}),
+        )
 
     def test_invalid_arguments(self):
         cases = [
-            [], [""], ["unknown"], ["greet"], ["greet", "--name"],
-            ["greet", "--name", ""], ["greet", "World"],
-            ["greet", "--name=World"], ["greet", "--unknown", "World"],
-            ["greet", "--name", "World", "--name", "Again"],
-            ["greet", "--name", "World", "extra"],
-            ["--name", "World", "greet"], ["greet", "--version"],
+            [], [""], ["unknown"], ["register"], ["status"],
+            ["validate-destination"], ["validate-id"],
+            ["register", "one", "extra"], ["status", "one", "extra"],
             ["--version", "extra"], ["--version", "--version"],
-            ["greet", "--name", "World", "--version"],
-            ["GREET", "--name", "World"], ["greet", "--Name", "World"],
+            ["capabilities", "extra"],
         ]
         for arguments in cases:
             with self.subTest(arguments=arguments):
@@ -180,13 +186,19 @@ class ContractTests:
         ]
         for value in malformed:
             for arguments in (
-                [b"greet", b"--name", value],
-                [value, b"--name", b"World"],
-                [b"greet", value, b"World"],
+                [b"validate-id", value],
+                [value],
+                [b"validate-destination", value],
                 [b"--version", value],
             ):
                 with self.subTest(arguments=arguments):
-                    self.assert_result(arguments, 2, b"", ERROR)
+                    self.assert_result(
+                        arguments, 2, b"",
+                        json_line({"protocol": 1, "error": {
+                            "code": "invalid_arguments",
+                            "message": "arguments must be valid UTF-8",
+                        }}),
+                    )
 
 
 class GoCLI(ContractTests, unittest.TestCase):
