@@ -130,7 +130,7 @@ repository; none of them surface a normal error message:
   jobs and zero check runs**. `workflow_contract.py` rejects such
   identifiers proactively. If a run ever appears path-labeled with no
   jobs, suspect the workflow text itself, not the code under test.
-- **Hosted runner labels retire.** Pin concrete labels (`macos-26`,
+- **Hosted runner labels retire.** Pin concrete labels (`macos-15`,
   `ubuntu-24.04`) and keep them aligned with the audited gold-standard
   repositories; never `macos-latest` in a pinned pipeline. A retired
   label cancels the affected job within a second of start with the
@@ -141,10 +141,12 @@ repository; none of them surface a normal error message:
   hour and is then cancelled with `The job was not acquired by Runner of
   type hosted even after multiple attempts` (plus a macOS arm64 capacity
   notice) has no steps and no logs; it is runner capacity, not the code.
-  In December 2026 the `macos-15` arm64 pool starved repeatedly while
-  `macos-26` (image `macos-26-arm64`) acquired jobs, so the arm64 label
-  moved to `macos-26`. Change the label in `ci_config.matrix`, the
-  `assembly`/`compile` jobs and `workflow_contract.py` together.
+  Capacity rotates between arm64 images: in December 2026 the `macos-15`
+  pool starved while `macos-26` acquired jobs, and later the same day
+  `macos-26` starved for both `native (macos-arm64)` and `assembly` while
+  `macos-15-intel` continued to acquire jobs. Change the arm64 label in
+  `ci_config.matrix`, the `assembly`/`compile` jobs and
+  `workflow_contract.py` together; the current profile uses `macos-15`.
 - **Cross-job evidence must be root-relative.** Acceptance evidence,
   manifests and locks written by an earlier job must store root-relative
   POSIX paths (`dist/<component>.zip`), never absolute ones: the
