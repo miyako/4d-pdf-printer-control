@@ -17,17 +17,20 @@
    is called even if printing fails, so an old PDF does not prove a new print.
 
 The sample source is in [`tests/host`](tests/host/Project/Host.4DProject).
-The repository checkout alone does **not** contain the native helper. To use
-that source host, install a built component `.4dbase` in `tests/host/Components/`
-first. There is no published component release yet; see
+The built component bundles its own `pdf-printer-control` helper; you do not
+install that helper separately. A source checkout contains the helper's source,
+not its executable. To use the source host, first install a built component
+`.4dbase` in `tests/host/Components/`. There is no published component release
+yet; see
 [build and validation](#build-and-validation) to build one.
 
 **macOS:** the sample produced a PDF on Apple Silicon. The component returns
 `indeterminate`, even when the PDF is created; inspect the file.
-**Windows:** install and configure
+**Windows:** in addition to the bundled helper, install and configure
 [Generic Print to PDF](https://github.com/miyako/4d-pdf-printer/tree/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf)
-and enable its `generic-pdf.exe` alias separately. Printing from 4D and job
-name propagation are not yet verified on Windows.
+and enable its `generic-pdf.exe` app execution alias. This separate application
+provides the printer and its own CLI; the bundled helper calls that CLI. Successful
+printing from 4D and job name propagation have not yet been confirmed on Windows.
 
 ### Use in your project
 
@@ -70,9 +73,13 @@ for the complete contract and limitations.
    `OPEN URL` は呼ばれるため、古い PDF と間違えないでください。
 
 macOS の Apple Silicon で PDF の生成を確認済みです。戻り値は
-`indeterminate` のため、ファイルを確認してください。Windows では別途
+`indeterminate` のため、ファイルを確認してください。ビルド済みコンポーネントには
+`pdf-printer-control` ヘルパーが含まれるため、別途インストールする必要はありません。
+Windows ではこれに加えて、プリンターと CLI を提供する
 [Generic Print to PDF](https://github.com/miyako/4d-pdf-printer/tree/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf)
-と `generic-pdf.exe` エイリアスが必要です。Windows の 4D 印刷は未検証です。
+を別途インストール・設定し、`generic-pdf.exe` アプリ実行エイリアスを有効にしてください。
+組み込みヘルパーがこの CLI を呼び出します。Windows での 4D 印刷の成功と
+ジョブ名の伝達はまだ確認できていません。
 ソースから試すには、[英語の手順](#try-the-sample)を参照してください。
 
 ## Français
@@ -88,10 +95,14 @@ macOS の Apple Silicon で PDF の生成を確認済みです。戻り値は
    même en cas d'échec : un ancien fichier ne prouve pas une nouvelle impression.
 
 La création du PDF a été vérifiée sur macOS Apple Silicon ; le résultat reste
-`indeterminate`, vérifiez le fichier. Sous Windows,
+`indeterminate`, vérifiez le fichier. Le composant compilé inclut son propre
+outil `pdf-printer-control` ; aucune installation séparée n'est nécessaire pour
+celui-ci. Sous Windows, installez et configurez en plus
 [Generic Print to PDF](https://github.com/miyako/4d-pdf-printer/tree/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf)
-et son alias `generic-pdf.exe` sont requis séparément ; l'impression 4D n'y
-est pas encore vérifiée. Pour les sources, voir les [instructions en anglais](#try-the-sample).
+et activez son alias d'exécution `generic-pdf.exe`. Cette application distincte
+fournit l'imprimante et son CLI, appelé par l'outil inclus. La réussite de
+l'impression 4D et la transmission du nom du travail n'y sont pas encore
+confirmées. Pour les sources, voir les [instructions en anglais](#try-the-sample).
 
 ## Deutsch
 
@@ -106,10 +117,15 @@ est pas encore vérifiée. Pour les sources, voir les [instructions en anglais](
    wird auch bei einem Fehler aufgerufen; eine alte PDF beweist keinen neuen Druck.
 
 Die PDF-Erstellung wurde auf macOS mit Apple Silicon geprüft. Das Ergebnis
-bleibt `indeterminate`, daher die Datei prüfen. Unter Windows sind
+bleibt `indeterminate`, daher die Datei prüfen. Die gebaute Komponente enthält
+bereits ihr Hilfsprogramm `pdf-printer-control`; dieses muss nicht separat
+installiert werden. Unter Windows zusätzlich
 [Generic Print to PDF](https://github.com/miyako/4d-pdf-printer/tree/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf)
-und der Alias `generic-pdf.exe` separat erforderlich; der 4D-Druck ist dort
-noch nicht verifiziert. Für den Quellcode siehe die [englische Anleitung](#try-the-sample).
+installieren und einrichten und den App-Ausführungsalias `generic-pdf.exe`
+aktivieren. Diese separate Anwendung stellt den Drucker und ihr CLI bereit,
+das vom enthaltenen Hilfsprogramm aufgerufen wird. Ein erfolgreicher 4D-Druck
+und die Übertragung des Auftragsnamens unter Windows sind noch nicht bestätigt.
+Für den Quellcode siehe die [englische Anleitung](#try-the-sample).
 
 ## Español
 
@@ -123,9 +139,14 @@ noch nicht verifiziert. Für den Quellcode siehe die [englische Anleitung](#try-
    incluso si falla la impresión: un PDF anterior no demuestra una impresión nueva.
 
 La creación del PDF se verificó en macOS con Apple Silicon. El resultado sigue
-siendo `indeterminate`, así que compruebe el archivo. En Windows se requieren
-por separado [Generic Print to PDF](https://github.com/miyako/4d-pdf-printer/tree/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf)
-y el alias `generic-pdf.exe`; la impresión desde 4D aún no está verificada.
+siendo `indeterminate`, así que compruebe el archivo. El componente compilado
+ya incluye su ejecutable auxiliar `pdf-printer-control`; no necesita instalarlo
+por separado. En Windows, instale y configure además
+[Generic Print to PDF](https://github.com/miyako/4d-pdf-printer/tree/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf)
+y active su alias de ejecución `generic-pdf.exe`. Esta aplicación independiente
+proporciona la impresora y su propia CLI, a la que llama el ejecutable incluido.
+La impresión correcta desde 4D y la transmisión del nombre del trabajo aún no
+están confirmadas en Windows.
 Para usar el código fuente, consulte las [instrucciones en inglés](#try-the-sample).
 
 ## Maintainer reference
