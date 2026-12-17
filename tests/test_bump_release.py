@@ -27,6 +27,7 @@ class BumpReleaseTests(unittest.TestCase):
             shutil.copy2(ROOT / name, self.root / name)
         shutil.copy2(ROOT / "tests/test_cli.py", self.root / "tests/test_cli.py")
         shutil.copy2(ROOT / "tests/cli-contract.json", self.root / "tests/cli-contract.json")
+        self.version = json.loads((self.root / "package.json").read_text())["version"]
         self.git("init", "-q")
         self.git("config", "user.name", "Release fixture")
         self.git("config", "user.email", "release-fixture@example.invalid")
@@ -43,6 +44,12 @@ class BumpReleaseTests(unittest.TestCase):
     def configure(self, language="rust"):
         self.assertEqual(language, "rust")
 
+    def bumped(self, mode, version=None):
+        major, minor, patch = (int(part) for part in (version or self.version).split("."))
+        return {"patch": "%d.%d.%d" % (major, minor, patch + 1),
+                "minor": "%d.%d.0" % (major, minor + 1),
+                "major": "%d.0.0" % (major + 1)}[mode]
+
     def snapshot(self):
         return {str(p.relative_to(self.root)): p.read_bytes()
                 for p in self.root.rglob("*") if p.is_file() and ".git" not in p.parts}
@@ -55,34 +62,37 @@ class BumpReleaseTests(unittest.TestCase):
 
     def test_bounded_version_extensions_compose_and_preserve_unrelated_fields(self):
         self.configure()
+        version = self.bumped("minor")
         metadata = self.root / "cli/extra.json"
-        metadata.write_text('{"own":{"version":"0.1.0"},"dependency":"0.1.0"}\n')
+        metadata.write_text('{"own":{"version":"%s"},"dependency":"0.1.0"}\n' % self.version)
         header = self.root / "cli/extra.hpp"
-        header.write_text('const auto release = "0.1.0";\n// dependency 0.1.0\n')
+        header.write_text('const auto release = "%s";\n// dependency 0.1.0\n' % self.version)
         self.extensions([
             {"kind": "json-pointer", "path": "cli/extra.json", "pointer": "/own/version"},
             {"kind": "literal", "path": "cli/extra.hpp", "prefix": 'release = "',
              "suffix": '";', "count": 1},
         ])
-        bump_release.apply(self.root, "0.2.0")
-        self.assertEqual(json.loads(metadata.read_text()), {"own": {"version": "0.2.0"}, "dependency": "0.1.0"})
-        self.assertIn('release = "0.2.0";', header.read_text())
+        bump_release.apply(self.root, version)
+        self.assertEqual(json.loads(metadata.read_text()),
+                         {"own": {"version": version}, "dependency": "0.1.0"})
+        self.assertIn('release = "%s";' % version, header.read_text())
         self.assertIn("// dependency 0.1.0", header.read_text())
-        self.assertEqual(bump_release.apply(self.root, "0.2.0")["changed_paths"], [])
+        self.assertEqual(bump_release.apply(self.root, version)["changed_paths"], [])
 
     def test_invalid_extension_validates_before_any_version_writes(self):
         self.configure()
+        version = self.bumped("minor")
         extra = self.root / "cli/extra.json"
         extra.write_text('{"version":"9.9.9"}')
         self.extensions([{"kind": "json-pointer", "path": "cli/extra.json", "pointer": "/version"}])
         before = self.snapshot()
         with self.assertRaisesRegex(ValueError, "inconsistent"):
-            bump_release.apply(self.root, "0.2.0")
+            bump_release.apply(self.root, version)
         self.assertEqual(before, self.snapshot())
         extra.unlink()
         extra.symlink_to(self.root / "package.json")
         with self.assertRaisesRegex(ValueError, "non-symlink"):
-            bump_release.apply(self.root, "0.2.0")
+            bump_release.apply(self.root, version)
 
     def test_rust_identity_feature_class_and_idempotency(self):
         pristine = self.snapshot()
@@ -101,7 +111,7 @@ class BumpReleaseTests(unittest.TestCase):
                 self.configure(language)
                 feature = self.root / "component/4d-pdf-printer-control/Project/Sources/Classes/Printer.4dm"
                 feature.write_text(feature.read_text() + '\n// unrelated version 8.9.0\n'
-                                   'Function fixtureVersion()\n\tThis.version:="0.1.0"\n')
+                                   'Function fixtureVersion()\n\tThis.version:="%s"\n' % self.version)
                 before = self.snapshot()
                 result = bump_release.apply(self.root, "1.2.3")
                 changed = sorted(name for name, value in self.snapshot().items() if before[name] != value)
@@ -182,7 +192,7 @@ class BumpReleaseTests(unittest.TestCase):
         feature.write_text(feature.read_text() + '\nFunction fixtureVersion()\n\tThis.version:=""\n')
         before = self.snapshot()
         with self.assertRaisesRegex(ValueError, "inconsistent"):
-            bump_release.apply(self.root, "0.1.0", stage=True)
+            bump_release.apply(self.root, self.version, stage=True)
         with self.assertRaisesRegex(ValueError, "inconsistent"):
             bump_release.next_version(self.root, "patch", tags=["v0.0.9"])
         self.assertEqual(before, self.snapshot())
@@ -190,29 +200,31 @@ class BumpReleaseTests(unittest.TestCase):
 
     def test_stage_adds_only_changed_paths_and_empty_retry_is_noop(self):
         self.configure()
+        version = self.bumped("minor")
         self.git("add", "--", ".")
         self.git("commit", "-q", "-m", "initialized fixture")
         unrelated = self.root / "unrelated.txt"
         unrelated.write_text("must remain untracked\n")
-        result = bump_release.apply(self.root, "0.2.0", stage=True)
+        result = bump_release.apply(self.root, version, stage=True)
         staged = self.git("diff", "--cached", "--name-only").splitlines()
         self.assertEqual(staged, result["changed_paths"])
         self.assertNotIn("unrelated.txt", staged)
         self.git("commit", "-q", "-m", "bump fixture")
-        self.assertEqual(bump_release.apply(self.root, "0.2.0", stage=True)["changed_paths"], [])
+        self.assertEqual(bump_release.apply(self.root, version, stage=True)["changed_paths"], [])
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
         self.assertEqual(unrelated.read_text(), "must remain untracked\n")
 
     def test_stage_validation_failure_neither_writes_nor_stages(self):
         self.configure()
+        version = self.bumped("minor")
         self.git("add", "--", ".")
         self.git("commit", "-q", "-m", "initialized fixture")
         contract = self.root / "tests/host/contract.json"
-        contract.write_text(contract.read_text().replace('\\"version\\":\\"0.1.0\\"',
-                                                         '\\"version\\":\\"0.0.1\\"'))
+        contract.write_text(contract.read_text().replace(
+            '\\"version\\":\\"%s\\"' % self.version, '\\"version\\":\\"0.0.1\\"'))
         before = self.snapshot()
         with self.assertRaisesRegex(ValueError, "inconsistent"):
-            bump_release.apply(self.root, "0.2.0", stage=True)
+            bump_release.apply(self.root, version, stage=True)
         self.assertEqual(before, self.snapshot())
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
 
@@ -247,14 +259,16 @@ class BumpReleaseTests(unittest.TestCase):
     def test_inconsistent_or_malformed_surfaces_fail_before_writes(self):
         self.configure("rust")
         targets = {
-            "template.json": ('"version": "0.1.0"', '"version": "not-semver"'),
-            "package.json": ('"version": "0.1.0"', '"version": "0.2.0"'),
-            "cli/Cargo.toml": ('version = "0.1.0"', 'version = "0.3.0"'),
-            "cli/Cargo.lock": ('version = "0.1.0"', 'version = "0.3.0"'),
-            "component/4d-pdf-printer-control/Documentation/Classes/Printer.md": ('"version":"0.1.0"', '"version":"bad"'),
-            "tests/host/Project/Sources/Methods/Smoke.4dm": ('#"0.1.0"', '#"0.3.0"'),
-            "tests/host/contract.json": ('\\"version\\":\\"0.1.0\\"', '\\"version\\":\\"0.8.0\\"'),
-            "README.md": ('"version":"0.1.0"', '"version":"0.9.0"'),
+            "template.json": ('"version": "%s"' % self.version, '"version": "not-semver"'),
+            "package.json": ('"version": "%s"' % self.version, '"version": "9.9.8"'),
+            "cli/Cargo.toml": ('version = "%s"' % self.version, 'version = "9.9.7"'),
+            "cli/Cargo.lock": ('version = "%s"' % self.version, 'version = "9.9.7"'),
+            "component/4d-pdf-printer-control/Documentation/Classes/Printer.md":
+                ('"version":"%s"' % self.version, '"version":"bad"'),
+            "tests/host/Project/Sources/Methods/Smoke.4dm": ('#"%s"' % self.version, '#"9.9.6"'),
+            "tests/host/contract.json": ('\\"version\\":\\"%s\\"' % self.version,
+                                         '\\"version\\":\\"9.9.5\\"'),
+            "README.md": ('"version":"%s"' % self.version, '"version":"9.9.4"'),
         }
         for relative, (old, new) in targets.items():
             path = self.root / relative
@@ -269,6 +283,7 @@ class BumpReleaseTests(unittest.TestCase):
 
     def test_preserves_history_policy_dependencies_and_unrelated_versions(self):
         self.configure("rust")
+        version = self.bumped("minor")
         readme = self.root / "README.md"
         original = readme.read_text()
         history = ('\nHistorical release v0.1.0; dependency 0.1.0\n'
@@ -280,11 +295,12 @@ class BumpReleaseTests(unittest.TestCase):
         manifest.write_text(manifest.read_text() + 'third-party = "0.1.0"\n')
         policy = self.root / "release-policy.json"
         policy.write_text('{"schema":1,"apple_notarized_versions":["0.1.0"]}\n')
-        bump_release.apply(self.root, "0.2.0")
+        bump_release.apply(self.root, version)
         after = readme.read_text()
         # Only the live CLI response example changes, not release commands,
         # upstream links, dependency-manager examples or historical observations.
-        self.assertEqual(after, original.replace('"version":"0.1.0"', '"version":"0.2.0"') + history)
+        self.assertEqual(after, original.replace('"version":"%s"' % self.version,
+                                                 '"version":"%s"' % version) + history)
         self.assertIn('name = "third-party"\nversion = "0.1.0"', cargo.read_text())
         self.assertIn('third-party = "0.1.0"', manifest.read_text())
         self.assertIn('["0.1.0"]', policy.read_text())
@@ -294,7 +310,7 @@ class BumpReleaseTests(unittest.TestCase):
         self.configure("rust")
         source = self.root / "cli/src/main.rs"
         source.write_text(source.read_text().replace(
-            'println!(r#"{{"protocol":1,"version":"0.1.0"}}"#);',
+            'println!(r#"{{"protocol":1,"version":"%s"}}"#);' % self.version,
             'println!(r#"{{"protocol":1,"version":"{}"}}"#, env!("CARGO_PKG_VERSION"));'))
         before = source.read_bytes()
         result = bump_release.apply(self.root, "2.3.4")
@@ -306,18 +322,21 @@ class BumpReleaseTests(unittest.TestCase):
         # A feature whose host cases include the CLI's version response
         # (miyako/tabularis-4d) must not be left expecting the old version.
         self.configure()
+        version = self.bumped("minor")
         path = self.root / "tests/host/contract.json"
         contract = json.loads(path.read_text())
         greeting = json.loads(json.dumps(contract["feature"]["cases"][0]))
         contract["feature"]["cases"].append({
-            "stdout": '{"protocol":1,"version":"0.1.0","modes":["plugin"]}\n', "stderr": "", "exitCode": 0,
-            "value": {"protocol": 1, "version": "0.1.0", "modes": ["plugin"]}})
+            "stdout": '{"protocol":1,"version":"%s","modes":["plugin"]}\n' % self.version,
+            "stderr": "", "exitCode": 0,
+            "value": {"protocol": 1, "version": self.version, "modes": ["plugin"]}})
         path.write_text(json.dumps(contract, indent=2) + "\n")
-        bump_release.apply(self.root, "0.2.0")
+        bump_release.apply(self.root, version)
         cases = json.loads(path.read_text())["feature"]["cases"]
         self.assertEqual(cases[0], greeting)  # non-version cases are untouched
-        self.assertEqual(cases[-1]["stdout"], '{"protocol":1,"version":"0.2.0","modes":["plugin"]}\n')
-        self.assertEqual(cases[-1]["value"], {"protocol": 1, "version": "0.2.0", "modes": ["plugin"]})
+        self.assertEqual(cases[-1]["stdout"],
+                         '{"protocol":1,"version":"%s","modes":["plugin"]}\n' % version)
+        self.assertEqual(cases[-1]["value"], {"protocol": 1, "version": version, "modes": ["plugin"]})
         # An inconsistent version in such a case fails before any write.
         cases[-1]["value"]["version"] = "9.9.9"
         cases[-1]["stdout"] = '{"protocol":1,"version":"9.9.9","modes":["plugin"]}\n'
@@ -332,10 +351,11 @@ class BumpReleaseTests(unittest.TestCase):
     def test_malformed_contract_and_duplicate_metadata_fail_without_writes(self):
         self.configure()
         for relative, edit in (
-                ("template.json", lambda text: text.replace('"version": "0.1.0"',
-                                                           '"version": "0.1.0", "version": "0.1.0"')),
+                ("template.json", lambda text: text.replace('"version": "%s"' % self.version,
+                                                            '"version": "%s", "version": "%s"' % (
+                                                                self.version, self.version))),
                 ("tests/host/contract.json", lambda text: text.replace(
-                    '\\"protocol\\":1,\\"version\\":\\"0.1.0\\"', 'not json')),
+                    '\\"protocol\\":1,\\"version\\":\\"%s\\"' % self.version, 'not json')),
                 ("tests/cli-contract.json", lambda text: text.replace(
                     '"version": "$VERSION"', '"version": "bad"'))):
             path = self.root / relative
@@ -349,19 +369,20 @@ class BumpReleaseTests(unittest.TestCase):
 
     def test_cli_outputs_json_changed_paths_and_github_outputs(self):
         self.configure()
+        version = self.bumped("minor")
         output = self.root / "github-output"
         env = dict(os.environ, GITHUB_OUTPUT=str(output))
         command = [sys.executable, str(ROOT / "scripts/bump_release.py"), "--root", str(self.root)]
         next_result = subprocess.run(command + ["next", "--mode", "minor"], env=env,
                                      capture_output=True, text=True, check=True)
-        self.assertEqual(json.loads(next_result.stdout)["version"], "0.2.0")
-        applied = subprocess.run(command + ["apply", "--version", "0.2.0", "--stage"], env=env,
+        self.assertEqual(json.loads(next_result.stdout)["version"], version)
+        applied = subprocess.run(command + ["apply", "--version", version, "--stage"], env=env,
                                  capture_output=True, text=True, check=True)
         result = json.loads(applied.stdout)
         self.assertTrue(result["changed_paths"])
         lines = output.read_text().splitlines()
-        self.assertIn("version=0.2.0", lines)
-        self.assertIn("tag=0.2.0", lines)
+        self.assertIn("version=" + version, lines)
+        self.assertIn("tag=" + version, lines)
         self.assertFalse(any(line.startswith("tag=v") for line in lines))
         self.assertEqual(json.loads(next(line.split("=", 1)[1] for line in lines
                                        if line.startswith("changed_paths="))), result["changed_paths"])

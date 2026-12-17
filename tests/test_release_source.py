@@ -35,6 +35,7 @@ class ReleaseSourceTests(unittest.TestCase):
         for name in ("template.json", "package.json", "README.md", "release-policy.json",
                      "workflow-contract.json", "tests/test_cli.py", "tests/cli-contract.json"):
             shutil.copy2(ROOT / name, self.root / name)
+        self.version = json.loads((self.root / "package.json").read_text())["version"]
         self.environment = patch.dict(os.environ, {"GITHUB_REPOSITORY": self.repository})
         self.environment.start()
         self.addCleanup(self.environment.stop)
@@ -60,6 +61,12 @@ class ReleaseSourceTests(unittest.TestCase):
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.root, check=True,
                               capture_output=True, text=True, encoding="utf-8").stdout.strip()
+
+    def bumped(self, mode, version=None):
+        major, minor, patch = (int(part) for part in (version or self.version).split("."))
+        return {"patch": "%d.%d.%d" % (major, minor, patch + 1),
+                "minor": "%d.%d.0" % (major, minor + 1),
+                "major": "%d.0.0" % (major + 1)}[mode]
 
     def commit(self, message):
         self.git("add", "--", ".")
@@ -127,12 +134,13 @@ class ReleaseSourceTests(unittest.TestCase):
         initial = self.git("rev-parse", "HEAD")
         self.git("checkout", "-q", "-b", "selected")
         self.git("push", "-q", "origin", "HEAD:refs/heads/selected")
+        version = self.bumped("patch")
         before = self.snapshot()
-        _, planned = bump_release.plan(self.root, "0.1.1", self.repository)
+        _, planned = bump_release.plan(self.root, version, self.repository)
         with patch.object(release_source, "git", wraps=release_source.git) as commands:
             result = release_source.bump(self.root, self.repository, "patch", self.env("selected"))
-        self.assertEqual(result["version"], "0.1.1")
-        self.assertEqual(result["tag"], "0.1.1")
+        self.assertEqual(result["version"], version)
+        self.assertEqual(result["tag"], version)
         self.assertEqual(result["branch"], "refs/heads/selected")
         self.assertEqual(result["source_sha"], self.git("rev-parse", "HEAD"))
         self.assertNotEqual(result["source_sha"], initial)
@@ -141,7 +149,7 @@ class ReleaseSourceTests(unittest.TestCase):
                                      "-r", "HEAD").splitlines()), set(planned))
         after = self.snapshot()
         self.assertEqual({name for name in before if before[name] != after[name]}, set(planned))
-        self.assertEqual(bump_release.plan(self.root, "0.1.1", self.repository)[1], {})
+        self.assertEqual(bump_release.plan(self.root, version, self.repository)[1], {})
         self.assertEqual(self.git("status", "--porcelain"), "")
         refs = dict(line.split("\t")[::-1] for line in self.remote_refs().splitlines())
         self.assertEqual(refs, {"refs/heads/main": initial,
@@ -156,8 +164,12 @@ class ReleaseSourceTests(unittest.TestCase):
 
     def test_repeated_bump_increments_current_source_without_stable_tags(self):
         previous = self.git("rev-parse", "HEAD")
-        for mode, version in (("patch", "0.1.1"), ("patch", "0.1.2"),
-                              ("minor", "0.2.0"), ("major", "1.0.0")):
+        version = self.version
+        sequence = []
+        for mode in ("patch", "patch", "minor", "major"):
+            version = self.bumped(mode, version)
+            sequence.append((mode, version))
+        for mode, version in sequence:
             with self.subTest(mode=mode, version=version):
                 result = release_source.bump(self.root, self.repository, mode, self.env())
                 self.assertEqual(result["version"], version)
@@ -223,10 +235,10 @@ class ReleaseSourceTests(unittest.TestCase):
         later = self.advance_remote()
         before = self.state()
         result = release_source.preflight(self.root, self.repository, env)
-        self.assertEqual(result, {"source_sha": env["GITHUB_SHA"], "release_tag": "0.1.0"})
+        self.assertEqual(result, {"source_sha": env["GITHUB_SHA"], "release_tag": self.version})
         self.assertNotEqual(result["source_sha"], later)
         self.assertEqual(before, self.state())
-        self.available.assert_called_once_with(self.root, self.repository, "0.1.0")
+        self.available.assert_called_once_with(self.root, self.repository, self.version)
 
     def test_preflight_requires_main_dispatch_before_source_or_network_operations(self):
         for changes in ({"GITHUB_REF": "refs/heads/selected"},
@@ -258,8 +270,8 @@ class ReleaseSourceTests(unittest.TestCase):
         relative = "package.json"
         path = self.root / relative
         original = path.read_text()
-        for content in ("{", original.replace('"version": "0.1.0"', '"version": "9.9.9"'),
-                        original.replace('"version": "0.1.0"', '"version": "v0.1.0"')):
+        for content in ("{", original.replace('"version": "%s"' % self.version, '"version": "9.9.9"'),
+                        original.replace('"version": "%s"' % self.version, '"version": "v%s"' % self.version)):
             with self.subTest(content=content[:80]):
                 path.write_text(content)
                 self.commit("invalid source metadata")
@@ -276,7 +288,7 @@ class ReleaseSourceTests(unittest.TestCase):
     def test_mismatched_protocol_surface_fails_before_fetch_or_availability(self):
         path = self.root / "tests/test_cli.py"
         original = path.read_text()
-        changed = original.replace('"version":"0.1.0"', '"version":"9.9.9"')
+        changed = original.replace('"version":"%s"' % self.version, '"version":"9.9.9"')
         self.assertNotEqual(changed, original)
         path.write_text(changed)
         self.commit("stale protocol assertion")
@@ -289,7 +301,8 @@ class ReleaseSourceTests(unittest.TestCase):
         self.assertEqual(before, self.state())
 
     def test_preflight_rejects_equal_or_newer_stable_history_including_legacy(self):
-        for tag in ("0.1.0", "0.2.0", "v0.1.0", "v2.0.0"):
+        for tag in (self.version, self.bumped("minor"),
+                    "v" + self.version, "v" + self.bumped("major")):
             with self.subTest(tag=tag):
                 self.git("tag", tag)
                 before = self.state()
@@ -305,7 +318,7 @@ class ReleaseSourceTests(unittest.TestCase):
             self.git("tag", tag)
         before = self.state()
         result = release_source.preflight(self.root, self.repository, self.env())
-        self.assertEqual(result["release_tag"], "0.1.0")
+        self.assertEqual(result["release_tag"], self.version)
         self.assertEqual(before, self.state())
         self.available.assert_called_once()
 
@@ -331,7 +344,7 @@ class ReleaseSourceTests(unittest.TestCase):
                 with self.assertRaises(ValueError) as raised:
                     release_source.preflight(self.root, self.repository, self.env())
                 self.assertIs(raised.exception, error)
-                self.available.assert_called_once_with(self.root, self.repository, "0.1.0")
+                self.available.assert_called_once_with(self.root, self.repository, self.version)
                 self.assertEqual(before, self.state())
 
     def test_preflight_cli_emits_only_validated_source_sha_and_prefix_free_version(self):
@@ -344,9 +357,9 @@ class ReleaseSourceTests(unittest.TestCase):
                               "--repository", self.repository, "preflight"]), redirect_stdout(stdout):
             release_source.main()
         self.assertEqual(json.loads(stdout.getvalue()),
-                         {"source_sha": env["GITHUB_SHA"], "release_tag": "0.1.0"})
+                         {"source_sha": env["GITHUB_SHA"], "release_tag": self.version})
         self.assertEqual(output.read_text(), "previous=step\nsource_sha=" + env["GITHUB_SHA"]
-                         + "\nrelease_tag=0.1.0\n")
+                         + "\nrelease_tag=" + self.version + "\n")
 
     def test_failed_cli_preflight_leaves_outputs_and_source_unchanged(self):
         output = self.workspace / "github-output"
@@ -366,6 +379,7 @@ class ReleaseSourceTests(unittest.TestCase):
         self.available.assert_not_called()
 
     def test_bump_cli_commits_source_then_emits_the_new_sha_without_publication(self):
+        version = self.bumped("minor")
         output = self.workspace / "github-output"
         stdout = io.StringIO()
         with patch.dict(os.environ, {**self.env(), "GITHUB_OUTPUT": str(output)}), patch.object(
@@ -374,9 +388,9 @@ class ReleaseSourceTests(unittest.TestCase):
             release_source.main()
         revision = self.git("rev-parse", "HEAD")
         self.assertEqual(json.loads(stdout.getvalue()), {
-            "version": "0.2.0", "tag": "0.2.0", "source_sha": revision, "branch": "refs/heads/main"})
-        self.assertEqual(output.read_text(), "version=0.2.0\ntag=0.2.0\nsource_sha=" + revision
-                         + "\nbranch=refs/heads/main\n")
+            "version": version, "tag": version, "source_sha": revision, "branch": "refs/heads/main"})
+        self.assertEqual(output.read_text(), "version=" + version + "\ntag=" + version
+                         + "\nsource_sha=" + revision + "\nbranch=refs/heads/main\n")
         self.assertEqual(self.remote_refs(), revision + "\trefs/heads/main")
         self.assertEqual(self.git("tag", "--list"), "")
         self.available.assert_not_called()
