@@ -86,10 +86,10 @@ Function _print($destination : 4D.File; $action : 4D.Function)->$result : Object
 	var $settings : Blob
 	var $saved; $restored; $optionOK : Integer
 	var $oldPrinter; $previous; $id; $selector : Text
-	var $registration; $submission; $cancellation : Object
+	var $registration; $submission; $cancellation; $originalResult : Object
 	var $errors; $restoreErrors : Collection
 	var $ignored : Variant
-	var $selected; $submitted : Boolean
+	var $selected; $submissionAttempted; $restoreFailed : Boolean
 	var CLI_LastErrors : Collection
 	If (($destination=Null) | ($action=Null))
 		return New object("ok"; False; "error"; New object("code"; "invalid_argument"; "message"; "Destination File and print Formula are required"))
@@ -150,11 +150,11 @@ Function _print($destination : 4D.File; $action : 4D.Function)->$result : Object
 		CLI_LastErrors:=Null
 		$selected:=(($errors=Null) & ($optionOK=1))
 	End if
-	$submitted:=False
+	$submissionAttempted:=False
 	If ($selected & Is Windows)
+		$submissionAttempted:=True
 		$submission:=This.submitted($id)
 		$selected:=$submission.ok
-		$submitted:=$submission.ok
 	End if
 	If ($selected)
 		$previous:=Method called on error(ek local)
@@ -183,26 +183,37 @@ Function _print($destination : 4D.File; $action : 4D.Function)->$result : Object
 		CLI_LastErrors:=Null
 	End if
 	If (Is Windows)
-		If (Not($submitted))
+		If (Not($submissionAttempted))
 			$cancellation:=This.cancel($id)
 		End if
 	End if
+	$restoreFailed:=(($restoreErrors#Null) | ($optionOK#1) | ($restored#1))
 	Case of
-		: (($restoreErrors#Null) | ($optionOK#1) | ($restored#1))
-			$result:=New object("ok"; False; "error"; New object("code"; "restore_failed"; "message"; "Print settings could not be restored; output may already exist"; "details"; $restoreErrors))
+		: (Not($selected) & $submissionAttempted)
+			$result:=New object("ok"; False; "error"; New object("code"; "indeterminate"; "message"; "Submission could not be confirmed; do not retry blindly"; "details"; $submission))
+		: (Not($selected))
+			$result:=New object("ok"; False; "error"; New object("code"; "setup_failed"; "message"; "Printer setup failed"; "details"; $errors))
 		: ($errors#Null)
 			$result:=New object("ok"; False; "error"; New object("code"; "indeterminate"; "message"; "Printing raised an error; output may already exist"; "details"; $errors))
-		: (Not($selected))
-			$result:=New object("ok"; False; "error"; New object("code"; "setup_failed"; "message"; "Printer setup or submission failed"; "details"; $submission))
-		: (Is Windows)
+		: (Is Windows & Not($restoreFailed))
 			$result:=This.status($id)
 		Else
 			$result:=New object("ok"; False; "error"; New object("code"; "indeterminate"; "message"; "Print action returned; inspect the destination for output"))
 	End case
 	If (Is Windows)
 		$result.registration:=$registration.value
-		If (Not($submitted))
+		If (Not($submissionAttempted))
 			$result.cancellation:=$cancellation
+		End if
+	End if
+	If ($restoreFailed)
+		$originalResult:=$result
+		$result:=New object("ok"; False; "error"; New object("code"; "restore_failed"; "message"; "Print settings could not be restored; output may already exist"; "details"; $restoreErrors); "result"; $originalResult)
+		If (Is Windows)
+			$result.registration:=$registration.value
+			If (Not($submissionAttempted))
+				$result.cancellation:=$cancellation
+			End if
 		End if
 	End if
 

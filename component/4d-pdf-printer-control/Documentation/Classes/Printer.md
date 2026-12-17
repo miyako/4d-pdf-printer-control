@@ -28,7 +28,10 @@ On Windows `print` registers the destination, selects **Generic Print to PDF
 (Silent)**, sets the spooler document name to the returned selector, and marks
 the registration submitted immediately before invoking the action. The 4D
 job-name propagation is unverified. The printer must be installed separately on
-Windows 11 24H2 or newer and its `generic-pdf.exe` alias must be available.
+Windows 11 24H2 or newer. The helper locates version 0.2.7.0 of the installed
+`FourDJapan.GenericPrintToPDF` package using its package-specific client alias;
+it checks that the named silent queue belongs to that package before registration.
+It does not use PATH or the globally enabled alias.
 Registrations are single-use; do not resubmit. `status` may return `pending`
 or `indeterminate`. A completion response identifies the printer's bound job,
 whose `id` is distinct from the registration ID used to request the status.
@@ -49,7 +52,9 @@ enforces additional profile, directory and no-overwrite rules.
 
 The caller must serialize the complete lifecycle with all other code sharing
 printing settings. Settings restoration is attempted even after errors;
-`restore_failed` means callers must not assume settings were restored.
+`restore_failed` means callers must not assume settings were restored; its
+`result` retains the original print outcome. An unconfirmed submission is
+indeterminate and is not automatically canceled or repeated.
 Neither filesystem publication nor printing is atomic.
 
 Results preserve available process stdout, stderr and exit code. Failures use

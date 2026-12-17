@@ -35,8 +35,8 @@ On Windows there are two separate paths:
 
 `generic-pdf.exe` is the printer application's client, **not** the printer
 itself. The Rust helper is an adapter between 4D and that client; it is **not**
-a PDF printer either. Windows uses the application's execution alias, a
-registered command name, to find `generic-pdf.exe`. See [Windows setup](#windows-setup)
+a PDF printer either. Windows uses the installed package's package-specific activation alias to find
+`generic-pdf.exe`; PATH and the global alias setting are not used. See [Windows setup](#windows-setup)
 for how it is installed and checked. Silent printing and selector propagation
 from 4D have not yet been confirmed on Windows.
 
@@ -66,10 +66,8 @@ yet; see
 The component does **not** install or configure a Windows printer. It needs the
 separate **Generic Print to PDF** application. The application's installer adds
 two printers, including **Generic Print to PDF (Silent)**, and automatically
-registers the command name `generic-pdf.exe` with Windows. That name is called
-an *app execution alias*: it lets the component find the application's
-command-line program. You do not create it yourself, and the component does
-not install or enable it.
+registers its client with Windows. The component locates its package-specific
+activation alias automatically; it does not install or configure the printer.
 
 **Hold:** the [printer project](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/README.md)
 currently places deployment and further print trials on hold. The following
@@ -82,15 +80,8 @@ steps describe setup once that hold is lifted or a trial is authorized:
    installation verification.
 2. Open **Settings → Bluetooth & devices → Printers & scanners** and check
    that **Generic Print to PDF (Silent)** appears.
-3. Open PowerShell and run `where.exe generic-pdf.exe`. It should show the
-   command's location, normally under your user profile's `Microsoft\WindowsApps`
-   folder. This checks that the name can be found, not that printing works.
-4. If it is not found, open **Settings → Apps → Advanced app settings → App
-   execution aliases**, find the Generic Print to PDF / `generic-pdf.exe` entry
-   and turn it on. Reopen PowerShell and check again. If the entry is missing or
-   the command still cannot be found, consult the
-   [printer installation guide](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/INSTALL.md);
-   do not create an alias by hand.
+The helper requires version 0.2.7.0 and verifies the queue's package association.
+No PATH or global execution-alias configuration is required.
 
 Successful printing from 4D and job-name propagation have not yet been confirmed
 on Windows.
@@ -154,7 +145,7 @@ Windows では次の順に動作します。
 `generic-pdf.exe` はプリンターアプリへの操作窓口であり、プリンターそのものでは
 ありません。Rust ヘルパーは 4D とその操作窓口をつなぐプログラムで、これも
 プリンターではありません。Windows が `generic-pdf.exe` を見つけるために
-登録する名前がアプリ実行エイリアスです。設定方法は下記を参照してください。
+登録するパッケージ固有の実行エイリアスを使用します。PATH や全体のエイリアス設定は不要です。
 Windows での 4D からの無言印刷と識別子の伝達はまだ確認できていません。
 
 ### サンプルを試す
@@ -173,8 +164,7 @@ macOS の Apple Silicon で PDF の生成を確認済みです。戻り値は
 Windows では別のアプリ **Generic Print to PDF** が必要です。コンポーネントは
 プリンターやその設定をインストールしません。アプリのインストーラーが
 **Generic Print to PDF (Silent)** などのプリンターと、Windows がプログラムを
-見つけるための名前 `generic-pdf.exe`（アプリ実行エイリアス）を自動的に登録します。
-この名前を手作業で作成する必要はなく、コンポーネントも登録・有効化しません。
+パッケージ固有のクライアントを自動的に登録します。手動での設定は不要です。
 
 **保留中：** [プリンタープロジェクト](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/README.md)
 では現在、配布と追加の印刷テストを保留しています。以下は保留の解除後、または
@@ -185,14 +175,7 @@ Windows では別のアプリ **Generic Print to PDF** が必要です。コン�
    `Install.cmd` をダブルクリックします。画面の指示に従い、検証の終了を待ちます。
 2. **設定 → Bluetooth とデバイス → プリンターとスキャナー** で
    **Generic Print to PDF (Silent)** があることを確認します。
-3. PowerShell を開き、`where.exe generic-pdf.exe` を実行します。通常はユーザーの
-   `Microsoft\WindowsApps` フォルダー内の場所が表示されます。これは名前を
-   発見できるかの確認であり、印刷の成功を保証しません。
-4. 見つからない場合は **設定 → アプリ → アプリの詳細設定 → アプリ実行エイリアス**
-   で Generic Print to PDF / `generic-pdf.exe` の項目をオンにし、PowerShell を
-   開き直して再確認します。項目がない、または見つからない場合は
-   [インストールガイド](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/INSTALL.md)
-   を参照してください。エイリアスを手動で作成しないでください。
+ヘルパーはバージョン 0.2.7.0 とキューのパッケージとの関連を確認します。
 
 Windows での 4D 印刷の成功とジョブ名の伝達はまだ確認できていません。
 ソースから試すには、[英語の手順](#try-the-sample)を参照してください。
@@ -231,8 +214,8 @@ Sous Windows, voici les étapes :
 
 `generic-pdf.exe` est le client de l'application, **pas** l'imprimante. L'outil
 Rust relie 4D à ce client et n'est pas non plus une imprimante. Windows trouve
-`generic-pdf.exe` grâce à son alias, un nom de commande enregistré ; son
-installation est décrite ci-dessous. L'impression sans dialogue et la
+`generic-pdf.exe` grâce à l'alias propre au paquet, sans configuration de PATH
+ou de l'alias global. L'impression sans dialogue et la
 transmission de l'identifiant depuis 4D restent à confirmer sous Windows.
 
 ### Essayer l'exemple
@@ -251,10 +234,8 @@ outil `pdf-printer-control` ; aucune installation séparée n'est nécessaire po
 celui-ci. Sous Windows, il faut aussi l'application distincte **Generic Print to
 PDF** : le composant n'installe ni ne configure l'imprimante. L'installateur de
 l'application ajoute les imprimantes, dont **Generic Print to PDF (Silent)**,
-et enregistre automatiquement le nom `generic-pdf.exe` auprès de Windows.
-Cet *alias d'exécution* est le nom qui permet au composant de trouver le
-programme ; il ne faut pas le créer soi-même et le composant ne l'installe
-ni ne l'active.
+et enregistre automatiquement son client auprès de Windows. Le composant
+utilise l'alias propre au paquet, sans configuration manuelle.
 
 **En attente :** le [projet d'imprimante](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/README.md)
 met actuellement en attente le déploiement et les nouveaux essais d'impression.
@@ -267,15 +248,7 @@ Voici les étapes à suivre après la levée de cette restriction ou pour un ess
    et attendez la vérification.
 2. Dans **Paramètres → Bluetooth et appareils → Imprimantes et scanners**,
    vérifiez la présence de **Generic Print to PDF (Silent)**.
-3. Ouvrez PowerShell et lancez `where.exe generic-pdf.exe`. Le chemin doit
-   apparaître, normalement dans `Microsoft\WindowsApps` de votre profil. Cela
-   vérifie que le nom est trouvé, pas que l'impression fonctionne.
-4. Sinon, ouvrez **Paramètres → Applications → Paramètres avancés des applications
-   → Alias d'exécution des applications**, activez l'entrée Generic Print to PDF /
-   `generic-pdf.exe`, puis rouvrez PowerShell et réessayez. Si l'entrée manque
-   ou si la commande reste introuvable, consultez le
-   [guide d'installation](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/INSTALL.md) ;
-   ne créez pas l'alias manuellement.
+L'outil vérifie la version 0.2.7.0 et l'association de la file au paquet.
 
 La réussite de l'impression 4D et la transmission du nom du travail sous Windows
 ne sont pas encore confirmées. Pour les sources, voir les [instructions en anglais](#try-the-sample).
@@ -314,8 +287,8 @@ Unter Windows läuft es so ab:
 
 `generic-pdf.exe` ist der Client der Druckeranwendung, **nicht** der Drucker.
 Das Rust-Hilfsprogramm verbindet 4D mit diesem Client und ist ebenfalls kein
-Drucker. Windows findet `generic-pdf.exe` über seinen registrierten Befehlsnamen,
-den Ausführungsalias; Einrichtung siehe unten. Der dialoglose Druck und die
+Drucker. Windows findet `generic-pdf.exe` über den paketspezifischen Ausführungsalias, unabhängig von
+PATH und dem globalen Alias. Der dialoglose Druck und die
 Übertragung der Kennung aus 4D sind unter Windows noch nicht bestätigt.
 
 ### Beispiel ausprobieren
@@ -334,10 +307,8 @@ bereits ihr Hilfsprogramm `pdf-printer-control`; dieses muss nicht separat
 installiert werden. Unter Windows ist zusätzlich die separate Anwendung
 **Generic Print to PDF** nötig; die Komponente installiert oder konfiguriert
 keinen Drucker. Der Installer fügt die Drucker hinzu, darunter **Generic Print to
-PDF (Silent)**, und registriert bei Windows automatisch den Namen
-`generic-pdf.exe`. Dieser *App-Ausführungsalias* ist der Name, über den die
-Komponente das Programm findet. Sie müssen ihn nicht selbst erstellen; die
-Komponente richtet ihn nicht ein.
+PDF (Silent)**, und registriert bei Windows automatisch seinen Client. Die Komponente verwendet dessen
+paketspezifischen Alias ohne manuelle Konfiguration.
 
 **Zurückgestellt:** Das [Druckerprojekt](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/README.md)
 hat die Bereitstellung und weitere Drucktests derzeit ausgesetzt. Die folgenden
@@ -350,15 +321,7 @@ Schritte gelten nach Aufhebung der Sperre oder für einen genehmigten Test:
    folgen und die Installationsprüfung abwarten.
 2. Unter **Einstellungen → Bluetooth und Geräte → Drucker und Scanner** prüfen,
    ob **Generic Print to PDF (Silent)** angezeigt wird.
-3. PowerShell öffnen und `where.exe generic-pdf.exe` ausführen. Der Pfad wird
-   normalerweise unter `Microsoft\WindowsApps` im Benutzerprofil angezeigt.
-   Dies prüft die Auffindbarkeit, nicht den Druck.
-4. Falls nichts gefunden wird, unter **Einstellungen → Apps → Erweiterte
-   App-Einstellungen → App-Ausführungsaliase** den Eintrag Generic Print to PDF /
-   `generic-pdf.exe` einschalten. PowerShell neu öffnen und erneut prüfen. Fehlt
-   der Eintrag oder bleibt der Befehl unauffindbar, die
-   [Installationsanleitung](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/INSTALL.md)
-   lesen; den Alias nicht von Hand erstellen.
+Das Hilfsprogramm prüft Version 0.2.7.0 und die Paketzuordnung der Warteschlange.
 
 Ein erfolgreicher 4D-Druck und die Übertragung des Auftragsnamens unter Windows
 sind noch nicht bestätigt.
@@ -397,8 +360,8 @@ En Windows el proceso es el siguiente:
 
 `generic-pdf.exe` es el cliente de la aplicación de impresora, **no** la
 impresora. El ejecutable Rust conecta 4D con ese cliente y tampoco es una
-impresora. Windows encuentra `generic-pdf.exe` mediante su alias, un nombre de
-comando registrado; la instalación se explica más abajo. La impresión sin
+impresora. Windows encuentra `generic-pdf.exe` mediante el alias específico del paquete, sin configurar PATH
+ni el alias global. La impresión sin
 diálogo y la transmisión del identificador desde 4D aún no están confirmadas
 en Windows.
 
@@ -417,10 +380,8 @@ ya incluye su ejecutable auxiliar `pdf-printer-control`; no necesita instalarlo
 por separado. En Windows también hace falta la aplicación independiente
 **Generic Print to PDF**; el componente no instala ni configura la impresora.
 El instalador de la aplicación añade las impresoras, incluida **Generic Print
-to PDF (Silent)**, y registra automáticamente en Windows el nombre
-`generic-pdf.exe`. Este *alias de ejecución* permite al componente encontrar
-el programa. No tiene que crearlo manualmente; el componente tampoco lo instala
-ni lo activa.
+to PDF (Silent)**, y registra automáticamente su cliente en Windows. El
+componente usa el alias específico del paquete sin configuración manual.
 
 **En espera:** el [proyecto de la impresora](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/README.md)
 mantiene en espera el despliegue y las pruebas adicionales de impresión. Estos
@@ -433,15 +394,7 @@ pasos se aplican cuando se levante la restricción o se autorice una prueba:
    espere la verificación.
 2. En **Configuración → Bluetooth y dispositivos → Impresoras y escáneres**,
    compruebe que aparece **Generic Print to PDF (Silent)**.
-3. Abra PowerShell y ejecute `where.exe generic-pdf.exe`. Debería aparecer la
-   ruta, normalmente en `Microsoft\WindowsApps` de su perfil. Esto comprueba
-   que se encuentra el nombre, no que la impresión funcione.
-4. Si no aparece, abra **Configuración → Aplicaciones → Configuración avanzada
-   de aplicaciones → Alias de ejecución de aplicaciones**, active la entrada
-   Generic Print to PDF / `generic-pdf.exe`, vuelva a abrir PowerShell y
-   compruebe de nuevo. Si falta la entrada o sigue sin encontrarse el comando,
-   consulte la [guía de instalación](https://github.com/miyako/4d-pdf-printer/blob/5968965342f6571e381b2d1fd318b9b315d9dc52/desktop-pdf/INSTALL.md);
-   no cree el alias a mano.
+El programa comprueba la versión 0.2.7.0 y la asociación de la cola al paquete.
 
 La impresión correcta desde 4D y la transmisión del nombre del trabajo aún no
 están confirmadas en Windows.
