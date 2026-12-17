@@ -1,4 +1,4 @@
-"""Version changes use disposable initialized destinations, never this template."""
+"""Version changes use disposable copies of the initialized destination."""
 import json
 import os
 from pathlib import Path
@@ -13,8 +13,6 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import bump_release
-import initialize
-import rename_feature
 
 
 class BumpReleaseTests(unittest.TestCase):
@@ -22,8 +20,9 @@ class BumpReleaseTests(unittest.TestCase):
         self.root = ROOT / (".bump-release-test-" + uuid.uuid4().hex)
         self.root.mkdir()
         self.addCleanup(shutil.rmtree, self.root)
-        for name in ("component", "cli-starters", "tests/host", ".github/workflows", "scripts", "tooling"):
-            shutil.copytree(ROOT / name, self.root / name)
+        for name in ("component", "cli", "tests/host", ".github/workflows", "scripts", "tooling"):
+            shutil.copytree(ROOT / name, self.root / name,
+                            ignore=shutil.ignore_patterns("DerivedData", "Libraries", "target", "bin"))
         for name in ("template.json", "package.json", "README.md", "release-policy.json", "workflow-contract.json"):
             shutil.copy2(ROOT / name, self.root / name)
         shutil.copy2(ROOT / "tests/test_cli.py", self.root / "tests/test_cli.py")
@@ -31,9 +30,9 @@ class BumpReleaseTests(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "Release fixture")
         self.git("config", "user.email", "release-fixture@example.invalid")
-        self.git("remote", "add", "origin", "https://github.com/owner/CaseTools.git")
+        self.git("remote", "add", "origin", "https://github.com/miyako/4d-pdf-printer-control.git")
         self.git("commit", "-q", "--allow-empty", "-m", "fixture")
-        self.environment = patch.dict(os.environ, {"GITHUB_REPOSITORY": "owner/CaseTools"})
+        self.environment = patch.dict(os.environ, {"GITHUB_REPOSITORY": "miyako/4d-pdf-printer-control"})
         self.environment.start()
         self.addCleanup(self.environment.stop)
 
@@ -41,9 +40,8 @@ class BumpReleaseTests(unittest.TestCase):
         return subprocess.run(["git", *args], cwd=self.root, check=True,
                               capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
-    def configure(self, language="go"):
-        initialize.initialize(self.root, "CaseTools", "IndependentNS", "case-cli",
-                              language, "A release fixture")
+    def configure(self, language="rust"):
+        self.assertEqual(language, "rust")
 
     def snapshot(self):
         return {str(p.relative_to(self.root)): p.read_bytes()
@@ -56,7 +54,7 @@ class BumpReleaseTests(unittest.TestCase):
         path.write_text(json.dumps(value) + "\n")
 
     def test_bounded_version_extensions_compose_and_preserve_unrelated_fields(self):
-        self.configure("cpp")
+        self.configure()
         metadata = self.root / "cli/extra.json"
         metadata.write_text('{"own":{"version":"0.1.0"},"dependency":"0.1.0"}\n')
         header = self.root / "cli/extra.hpp"
@@ -86,9 +84,9 @@ class BumpReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-symlink"):
             bump_release.apply(self.root, "0.2.0")
 
-    def test_all_languages_case_identity_renamed_class_and_idempotency(self):
+    def test_rust_identity_feature_class_and_idempotency(self):
         pristine = self.snapshot()
-        for language in ("go", "rust", "cpp"):
+        for language in ("rust",):
             with self.subTest(language=language):
                 for child in list(self.root.iterdir()):
                     if child.name != ".git":
@@ -101,8 +99,7 @@ class BumpReleaseTests(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(content)
                 self.configure(language)
-                rename_feature.rename_feature(self.root, "Identifier")
-                feature = self.root / "component/CaseTools/Project/Sources/Classes/Identifier.4dm"
+                feature = self.root / "component/4d-pdf-printer-control/Project/Sources/Classes/Printer.4dm"
                 feature.write_text(feature.read_text() + '\n// unrelated version 8.9.0\n'
                                    'Function fixtureVersion()\n\tThis.version:="0.1.0"\n')
                 before = self.snapshot()
@@ -181,7 +178,7 @@ class BumpReleaseTests(unittest.TestCase):
 
     def test_empty_optional_feature_version_is_rejected_on_equal_retry(self):
         self.configure()
-        feature = self.root / "component/CaseTools/Project/Sources/Classes/Greeting.4dm"
+        feature = self.root / "component/4d-pdf-printer-control/Project/Sources/Classes/Printer.4dm"
         feature.write_text(feature.read_text() + '\nFunction fixtureVersion()\n\tThis.version:=""\n')
         before = self.snapshot()
         with self.assertRaisesRegex(ValueError, "inconsistent"):
@@ -220,12 +217,18 @@ class BumpReleaseTests(unittest.TestCase):
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
 
     def test_uninitialized_original_and_exact_destination_guards(self):
+        config = self.root / "template.json"
+        initialized = config.read_text()
+        value = json.loads(initialized)
+        value["initialized"] = False
+        config.write_text(json.dumps(value))
         before = self.snapshot()
         with self.assertRaises(ValueError):
             bump_release.apply(self.root, "1.0.0")
         self.assertEqual(before, self.snapshot())
+        config.write_text(initialized)
         self.configure()
-        for repository in ("owner/casetools", "other/CaseTools", "owner/Wrong"):
+        for repository in ("miyako/4D-pdf-printer-control", "other/4d-pdf-printer-control", "miyako/Wrong"):
             with self.subTest(repository=repository), self.assertRaises(ValueError):
                 bump_release.apply(self.root, "1.0.0", repository)
         self.git("remote", "set-url", "origin", "https://github.com/miyako/4d-component-template.git")
@@ -248,7 +251,7 @@ class BumpReleaseTests(unittest.TestCase):
             "package.json": ('"version": "0.1.0"', '"version": "0.2.0"'),
             "cli/Cargo.toml": ('version = "0.1.0"', 'version = "0.3.0"'),
             "cli/Cargo.lock": ('version = "0.1.0"', 'version = "0.3.0"'),
-            "cli/src/main.rs": ('"version":"0.1.0"', '"version":"bad"'),
+            "component/4d-pdf-printer-control/Documentation/Classes/Printer.md": ('"version":"0.1.0"', '"version":"bad"'),
             "tests/host/Project/Sources/Methods/Smoke.4dm": ('#"0.1.0"', '#"0.3.0"'),
             "tests/host/contract.json": ('\\"version\\":\\"0.1.0\\"', '\\"version\\":\\"0.8.0\\"'),
             "README.md": ('"version":"0.1.0"', '"version":"0.9.0"'),
@@ -287,17 +290,6 @@ class BumpReleaseTests(unittest.TestCase):
         self.assertIn('["0.1.0"]', policy.read_text())
         self.assertEqual(json.loads((self.root / "package.json").read_text())["tool"]["version"], "20.7")
 
-    def test_injected_go_version_assignment(self):
-        self.configure()
-        source = self.root / "cli/main.go"
-        source.write_text(source.read_text().replace(
-            'fmt.Println(`{"protocol":1,"version":"0.1.0"}`)',
-            'fmt.Printf(`{"protocol":1,"version":"%s"}`, version)').replace(
-                "func main()", 'var version string = "0.1.0"\n\nfunc main()'))
-        bump_release.apply(self.root, "2.3.4")
-        self.assertIn('var version string = "2.3.4"', source.read_text())
-        self.assertIn('"version":"%s"', source.read_text())
-
     def test_rust_cargo_package_version_injection(self):
         self.configure("rust")
         source = self.root / "cli/src/main.rs"
@@ -309,22 +301,6 @@ class BumpReleaseTests(unittest.TestCase):
         self.assertEqual(before, source.read_bytes())
         self.assertNotIn("cli/src/main.rs", result["changed_paths"])
         self.assertIn('version = "2.3.4"', (self.root / "cli/Cargo.toml").read_text())
-
-    def test_cpp_constant_and_cmake_project_version(self):
-        self.configure("cpp")
-        source = self.root / "cli/main.cpp"
-        source.write_text('constexpr auto kVersion = "0.1.0";\n' + source.read_text().replace(
-            'R"({"protocol":1,"version":"0.1.0"})"',
-            'R"({"protocol":1,"version":")" << kVersion << R"("})"'))
-        cmake = self.root / "cli/CMakeLists.txt"
-        cmake.write_text(cmake.read_text().replace(
-            "project(case-cli LANGUAGES CXX)", "project(case-cli VERSION 0.1.0 LANGUAGES CXX)")
-                        + '\nset(CLI_VERSION "0.1.0")\n')
-        bump_release.apply(self.root, "2.3.4")
-        self.assertIn('kVersion = "2.3.4"', source.read_text())
-        self.assertIn("project(case-cli VERSION 2.3.4 LANGUAGES CXX)", cmake.read_text())
-        self.assertIn('set(CLI_VERSION "2.3.4")', cmake.read_text())
-        self.assertIn("VERSION 3.16", cmake.read_text())
 
     def test_version_response_feature_cases_follow_the_bump(self):
         # A feature whose host cases include the CLI's version response
@@ -393,7 +369,7 @@ class BumpReleaseTests(unittest.TestCase):
 
     def test_missing_and_symlink_surfaces_fail_without_writes(self):
         self.configure()
-        source = self.root / "cli/main.go"
+        source = self.root / "cli/src/main.rs"
         content = source.read_bytes()
         source.unlink()
         before = self.snapshot()

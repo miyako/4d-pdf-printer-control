@@ -3,5 +3,5 @@
 version = 3
 
 [[package]]
-name = "component-cli"
+name = "pdf-printer-control"
 version = "0.1.0"

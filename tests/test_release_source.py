@@ -15,13 +15,12 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import bump_release
-import initialize
 import release_source
 
 
 class ReleaseSourceTests(unittest.TestCase):
-    repository = "owner/CaseTools"
-    origin_url = "https://github.com/owner/CaseTools.git"
+    repository = "miyako/4d-pdf-printer-control"
+    origin_url = "https://github.com/miyako/4d-pdf-printer-control.git"
 
     def setUp(self):
         self.workspace = ROOT / (".release-source-test-" + uuid.uuid4().hex)
@@ -29,9 +28,10 @@ class ReleaseSourceTests(unittest.TestCase):
         self.origin = self.workspace / "origin.git"
         self.root.mkdir(parents=True)
         self.addCleanup(shutil.rmtree, self.workspace)
-        for name in ("component", "cli-starters", "tests/host", ".github/workflows",
+        for name in ("component", "cli", "tests/host", ".github/workflows",
                      "scripts", "tooling"):
-            shutil.copytree(ROOT / name, self.root / name)
+            shutil.copytree(ROOT / name, self.root / name,
+                            ignore=shutil.ignore_patterns("DerivedData", "Libraries", "target", "bin"))
         for name in ("template.json", "package.json", "README.md", "release-policy.json",
                      "workflow-contract.json", "tests/test_cli.py", "tests/cli-contract.json"):
             shutil.copy2(ROOT / name, self.root / name)
@@ -46,8 +46,6 @@ class ReleaseSourceTests(unittest.TestCase):
         self.git("config", "user.email", "source-fixture@example.invalid")
         self.git("remote", "add", "origin", self.origin_url)
         self.git("commit", "-q", "--allow-empty", "-m", "fixture")
-        initialize.initialize(self.root, "CaseTools", "IndependentNS", "case-cli",
-                              "go", "A source release fixture")
         self.commit("initialized fixture")
         subprocess.run(["git", "init", "-q", "--bare", str(self.origin)],
                        check=True, capture_output=True, text=True)

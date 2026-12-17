@@ -1,0 +1,21 @@
+{
+  "$4d": {"version": "1", "kind": "form"},
+  "windowSizingX": "fixed",
+  "windowSizingY": "fixed",
+  "windowMinWidth": 300,
+  "windowMinHeight": 200,
+  "windowMaxWidth": 300,
+  "windowMaxHeight": 200,
+  "rightMargin": 0,
+  "bottomMargin": 0,
+  "events": ["onLoad"],
+  "destination": "detailPrinter",
+  "markerHeader": 0,
+  "markerBody": 200,
+  "pages": [
+    {"objects": {}},
+    {"objects": {
+      "label": {"type": "text", "left": 20, "top": 20, "width": 200, "height": 24, "text": "PDF print probe"}
+    }}
+  ]
+}
