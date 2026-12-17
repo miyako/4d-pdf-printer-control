@@ -114,19 +114,44 @@ $report.timeout:=$result
 If ($result.ok | ($result.error.code#"indeterminate"))
 	$report.success:=False
 End if
-$result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"0123456789abcdef0123456789abcdef\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"succeeded\"}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
+$result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"0123456789abcdef0123456789abcdef\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"succeeded\",\"stage\":\"complete\",\"hresult\":0}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
 $report.completion:=$result
 If (Not($result.ok))
 	$report.success:=False
 End if
-$result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"0123456789abcdef0123456789abcdef\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"failed\"}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
+$result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"0123456789abcdef0123456789abcdef\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"failed\",\"stage\":\"print\",\"hresult\":2147500037}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
 $report.invalidCompletion:=$result
 If ($result.ok)
 	$report.success:=False
 End if
-$result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"succeeded\"}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
+$result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"succeeded\",\"stage\":\"complete\",\"hresult\":0}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
 $report.jobCompletion:=$result
 If (Not($result.ok))
+	$report.success:=False
+End if
+$result:=$tool._clientResult(New object("ok"; False; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"indeterminate\",\"stage\":\"commit\",\"hresult\":2147500037}"; "stderr"; ""; "exitCode"; 1; "error"; New object("code"; "cli_error")); "status"; $name)
+$report.uncertainCompletion:=$result
+If ($result.ok | ($result.error.code#"indeterminate"))
+	$report.success:=False
+End if
+$result:=$tool._clientResult(New object("ok"; False; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"saved-or-unknown-acknowledgement\",\"stage\":\"CompleteJob\",\"hresult\":2147500037}"; "stderr"; ""; "exitCode"; 1; "error"; New object("code"; "cli_error")); "status"; $name)
+$report.uncertainAcknowledgement:=$result
+If ($result.ok | ($result.error.code#"indeterminate"))
+	$report.success:=False
+End if
+$result:=$tool._clientResult(New object("ok"; False; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"canceled-or-expired\",\"stage\":\"print\",\"hresult\":2147500037}"; "stderr"; ""; "exitCode"; 1; "error"; New object("code"; "cli_error")); "status"; $name)
+$report.canceledCompletion:=$result
+If ($result.ok | ($result.error.code#"canceled"))
+	$report.success:=False
+End if
+$result:=$tool._clientResult(New object("ok"; False; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"unknown\",\"stage\":\"print\",\"hresult\":2147500037}"; "stderr"; ""; "exitCode"; 1; "error"; New object("code"; "cli_error")); "status"; $name)
+$report.unknownCompletion:=$result
+If ($result.ok | ($result.error.code#"invalid_protocol"))
+	$report.success:=False
+End if
+$result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"succeeded\"}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
+$report.incompleteCompletion:=$result
+If ($result.ok | ($result.error.code#"invalid_protocol"))
 	$report.success:=False
 End if
 $result:=$tool._clientResult(New object("ok"; True; "stdout"; ""; "stderr"; ""; "exitCode"; 0); "status"; $name)

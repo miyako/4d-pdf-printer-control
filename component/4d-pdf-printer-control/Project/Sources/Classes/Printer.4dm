@@ -291,19 +291,41 @@ Function _clientResult($result : Object; $command : Text; $id : Text)->$decoded 
 				$result.error:=New object("code"; "invalid_protocol"; "message"; "Missing completion outcome")
 				return $result
 			End if
+			If (Value type($payload.stage)#Is text)
+				$result.ok:=False
+				$result.error:=New object("code"; "invalid_protocol"; "message"; "Missing completion stage")
+				return $result
+			End if
+			If ((Value type($payload.hresult)#Is real) & (Value type($payload.hresult)#Is longint))
+				$result.ok:=False
+				$result.error:=New object("code"; "invalid_protocol"; "message"; "Invalid completion HRESULT")
+				return $result
+			End if
+			If (($payload.hresult<0) | ($payload.hresult>4294967295) | ($payload.hresult#Int($payload.hresult)))
+				$result.ok:=False
+				$result.error:=New object("code"; "invalid_protocol"; "message"; "Invalid completion HRESULT")
+				return $result
+			End if
 			If (($result.exitCode=0) & ($payload.outcome#"succeeded"))
 				$result.ok:=False
 				$result.error:=New object("code"; "invalid_protocol"; "message"; "Invalid completion outcome")
 				return $result
 			End if
-			If (($result.exitCode=1) & ($payload.outcome="succeeded"))
+			If (($result.exitCode=1) & ($payload.outcome#"failed") & ($payload.outcome#"canceled-or-expired") & ($payload.outcome#"indeterminate") & ($payload.outcome#"saved-or-unknown-acknowledgement") & ($payload.outcome#"completion-failed"))
 				$result.ok:=False
 				$result.error:=New object("code"; "invalid_protocol"; "message"; "Invalid completion outcome")
 				return $result
 			End if
 			$result.value:=$payload
 			If ($result.exitCode=1)
-				$result.error:=New object("code"; "print_failed"; "message"; "Printing failed; output may already exist")
+				Case of
+					: (($payload.outcome="indeterminate") | ($payload.outcome="saved-or-unknown-acknowledgement"))
+						$result.error:=New object("code"; "indeterminate"; "message"; "Printing outcome is uncertain; output may already exist")
+					: ($payload.outcome="canceled-or-expired")
+						$result.error:=New object("code"; "canceled"; "message"; "The print job was canceled or expired; output may already exist")
+					Else
+						$result.error:=New object("code"; "print_failed"; "message"; "Printing failed; output may already exist")
+				End case
 			End if
 		Else
 			$result.ok:=False

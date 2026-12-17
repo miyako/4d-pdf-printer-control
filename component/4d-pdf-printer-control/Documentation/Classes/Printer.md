@@ -32,6 +32,8 @@ Windows 11 24H2 or newer and its `generic-pdf.exe` alias must be available.
 Registrations are single-use; do not resubmit. `status` may return `pending`
 or `indeterminate`. A completion response identifies the printer's bound job,
 whose `id` is distinct from the registration ID used to request the status.
+The component reports indeterminate and unknown-acknowledgement completion
+outcomes as `indeterminate`, and canceled-or-expired as `canceled`.
 Cancellation is cooperative; a failure or timeout does
 not prove output was not published.
 
