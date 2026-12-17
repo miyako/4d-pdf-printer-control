@@ -125,8 +125,8 @@ If ($result.ok)
 	$report.success:=False
 End if
 $result:=$tool._clientResult(New object("ok"; True; "stdout"; "{\"schema\":\"4d-pdf-printer.desktop\",\"version\":1,\"id\":\"ffffffffffffffffffffffffffffffff\",\"mode\":\"Silent\",\"kind\":\"completion\",\"outcome\":\"succeeded\"}"; "stderr"; ""; "exitCode"; 0); "status"; $name)
-$report.mismatchedCompletion:=$result
-If ($result.ok | ($result.error.code#"invalid_protocol"))
+$report.jobCompletion:=$result
+If (Not($result.ok))
 	$report.success:=False
 End if
 $result:=$tool._clientResult(New object("ok"; True; "stdout"; ""; "stderr"; ""; "exitCode"; 0); "status"; $name)

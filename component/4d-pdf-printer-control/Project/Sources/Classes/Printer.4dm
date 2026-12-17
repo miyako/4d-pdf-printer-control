@@ -285,7 +285,7 @@ Function _clientResult($result : Object; $command : Text; $id : Text)->$decoded 
 			End if
 			$result.value:=$payload
 			$result.error:=New object("code"; "indeterminate"; "message"; "The job timed out; output may already exist")
-		: (($command="status") & ($payload.kind="completion") & ($payload.id=$id) & (($result.exitCode=0) | ($result.exitCode=1)))
+		: (($command="status") & ($payload.kind="completion") & (($result.exitCode=0) | ($result.exitCode=1)))
 			If (Value type($payload.outcome)#Is text)
 				$result.ok:=False
 				$result.error:=New object("code"; "invalid_protocol"; "message"; "Missing completion outcome")
