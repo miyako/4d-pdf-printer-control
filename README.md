@@ -491,7 +491,7 @@ explícito; para separar las fases, pase una sola vez el resultado de
 
 | Invocation | Status / stdout / stderr |
 | --- | --- |
-| `pdf-printer-control --version` | 0 / `{"protocol":1,"version":"0.1.0"}` + LF / empty |
+| `pdf-printer-control --version` | 0 / `{"protocol":1,"version":"0.1.1"}` + LF / empty |
 | `pdf-printer-control validate-id 0123456789abcdef0123456789abcdef` | 0 / protocol-1 JSON / empty |
 
 `validate-destination` checks an absolute `.pdf` path, not permissions or

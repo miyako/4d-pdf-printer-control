@@ -1,6 +1,6 @@
 {
   "name": "4d-pdf-printer-control",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Control registered PDF printing destinations and report outcomes",
   "license": "MIT",

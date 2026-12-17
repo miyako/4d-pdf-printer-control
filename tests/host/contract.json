@@ -3,113 +3,471 @@
   "feature": {
     "casesPath": "/cases",
     "cases": [
-      {"stdout": "{\"protocol\":1,\"id\":\"0123456789abcdef0123456789abcdef\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "id": "0123456789abcdef0123456789abcdef"}},
-      {"stdout": "{\"protocol\":1,\"id\":\"00000000000000000000000000000000\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "id": "00000000000000000000000000000000"}},
-      {"stdout": "{\"protocol\":1,\"id\":\"ffffffffffffffffffffffffffffffff\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "id": "ffffffffffffffffffffffffffffffff"}},
-      {"stdout": "{\"protocol\":1,\"id\":\"1234567890abcdef1234567890abcdef\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "id": "1234567890abcdef1234567890abcdef"}},
-      {"stdout": "{\"protocol\":1,\"id\":\"abcdefabcdefabcdefabcdefabcdefab\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "id": "abcdefabcdefabcdefabcdefabcdefab"}},
-      {"stdout": "{\"protocol\":1,\"id\":\"11111111111111111111111111111111\"}\n", "stderr": "", "exitCode": 0, "value": {"protocol": 1, "id": "11111111111111111111111111111111"}}
+      {
+        "stdout": "{\"protocol\":1,\"id\":\"0123456789abcdef0123456789abcdef\"}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "value": {
+          "protocol": 1,
+          "id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      {
+        "stdout": "{\"protocol\":1,\"id\":\"00000000000000000000000000000000\"}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "value": {
+          "protocol": 1,
+          "id": "00000000000000000000000000000000"
+        }
+      },
+      {
+        "stdout": "{\"protocol\":1,\"id\":\"ffffffffffffffffffffffffffffffff\"}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "value": {
+          "protocol": 1,
+          "id": "ffffffffffffffffffffffffffffffff"
+        }
+      },
+      {
+        "stdout": "{\"protocol\":1,\"id\":\"1234567890abcdef1234567890abcdef\"}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "value": {
+          "protocol": 1,
+          "id": "1234567890abcdef1234567890abcdef"
+        }
+      },
+      {
+        "stdout": "{\"protocol\":1,\"id\":\"abcdefabcdefabcdefabcdefabcdefab\"}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "value": {
+          "protocol": 1,
+          "id": "abcdefabcdefabcdefabcdefabcdefab"
+        }
+      },
+      {
+        "stdout": "{\"protocol\":1,\"id\":\"11111111111111111111111111111111\"}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "value": {
+          "protocol": 1,
+          "id": "11111111111111111111111111111111"
+        }
+      }
     ],
     "assertions": [
-      {"path": "/destination/ok", "equals": true},
-      {"path": "/configuredDestination/ok", "equals": true},
-      {"path": "/platformDestinationMode/matches", "equals": true},
-      {"path": "/invalidDestinationMode/error/code", "equals": "invalid_destination"},
-      {"path": "/emptyDestination/error/code", "equals": "invalid_destination"},
-      {"path": "/invalidPreparation/error/code", "equals": "invalid_argument"},
-      {"path": "/consumedPreparation/error/code", "equals": "invalid_argument"},
-      {"path": "/changedPreparation/error/code", "equals": "invalid_argument"},
-      {"path": "/printInvalid/ok", "equals": false},
-      {"path": "/printInvalid/error/code", "equals": "invalid_argument"},
-      {"path": "/callback/error/code", "equals": "invalid_argument"},
-      {"path": "/registration/ok", "equals": true},
-      {"path": "/registration/value/selector", "equals": "4dpdf:0123456789abcdef0123456789abcdef"},
-      {"path": "/invalidRegistration/ok", "equals": false},
-      {"path": "/invalidRegistration/error/code", "equals": "invalid_protocol"},
-      {"path": "/pending/error/code", "equals": "pending"},
-      {"path": "/timeout/error/code", "equals": "indeterminate"},
-      {"path": "/completion/ok", "equals": true},
-      {"path": "/completion/value/outcome", "equals": "succeeded"},
-      {"path": "/invalidCompletion/ok", "equals": false},
-      {"path": "/invalidCompletion/error/code", "equals": "invalid_protocol"},
-      {"path": "/jobCompletion/ok", "equals": true},
-      {"path": "/jobCompletion/value/id", "equals": "ffffffffffffffffffffffffffffffff"},
-      {"path": "/uncertainCompletion/ok", "equals": false},
-      {"path": "/uncertainCompletion/error/code", "equals": "indeterminate"},
-      {"path": "/uncertainAcknowledgement/error/code", "equals": "indeterminate"},
-      {"path": "/canceledCompletion/error/code", "equals": "canceled"},
-      {"path": "/unknownCompletion/error/code", "equals": "invalid_protocol"},
-      {"path": "/incompleteCompletion/error/code", "equals": "invalid_protocol"},
-      {"path": "/emptyResponse/ok", "equals": false},
-      {"path": "/emptyResponse/error/code", "equals": "invalid_protocol"},
-      {"path": "/invalid/ok", "equals": false},
-      {"path": "/invalid/exitCode", "equals": 2},
-      {"path": "/invalid/stdout", "equals": ""},
-      {"path": "/invalid/stderr", "equals": "{\"protocol\":1,\"error\":{\"code\":\"invalid_id\",\"message\":\"invalid registration id: \"}}\n"},
-      {"path": "/invalid/error/code", "equals": "cli_error"},
-      {"path": "/version/ok", "equals": true},
-      {"path": "/version/stdout", "equals": "{\"protocol\":1,\"version\":\"0.1.0\"}\n"},
-      {"path": "/version/stderr", "equals": ""},
-      {"path": "/version/exitCode", "equals": 0},
-      {"path": "/version/value", "equals": {"protocol": 1, "version": "0.1.0"}},
-      {"path": "/protocol/ok", "equals": false},
-      {"path": "/protocol/stdout", "equals": "not json"},
-      {"path": "/protocol/stderr", "equals": ""},
-      {"path": "/protocol/exitCode", "equals": 0},
-      {"path": "/protocol/error/code", "equals": "invalid_protocol"},
-      {"path": "/protocolTypes", "length": 2, "each": [
-        {"path": "/ok", "equals": false},
-        {"path": "/stderr", "equals": ""},
-        {"path": "/exitCode", "equals": 0},
-        {"path": "/error/code", "equals": "invalid_protocol"},
-        {"path": "/error/message", "equals": "Unsupported CLI protocol version"},
-        {"path": "/value", "absent": true}
-      ]},
-      {"path": "/protocolTypes/0/stdout", "equals": "{\"protocol\":true,\"id\":\"invalid\"}"},
-      {"path": "/protocolTypes/1/stdout", "equals": "{\"protocol\":false,\"id\":\"invalid\"}"},
-      {"path": "/protocolNull/ok", "equals": false},
-      {"path": "/protocolNull/stdout", "equals": "{\"protocol\":null,\"id\":\"invalid\"}"},
-      {"path": "/protocolNull/stderr", "equals": ""},
-      {"path": "/protocolNull/exitCode", "equals": 0},
-      {"path": "/protocolNull/error/code", "equals": "invalid_protocol"},
-      {"path": "/protocolNull/error/message", "equals": "Unsupported CLI protocol version"},
-      {"path": "/protocolNull/value", "absent": true},
-      {"path": "/protocolScalars", "length": 5, "each": [
-        {"path": "/ok", "equals": false},
-        {"path": "/stderr", "equals": ""},
-        {"path": "/exitCode", "equals": 0},
-        {"path": "/error/code", "equals": "invalid_protocol"},
-        {"path": "/error/message", "equals": "CLI response must be a JSON object"},
-        {"path": "/value", "absent": true}
-      ]},
-      {"path": "/protocolScalars/0/stdout", "equals": "true"},
-      {"path": "/protocolScalars/1/stdout", "equals": "false"},
-      {"path": "/protocolScalars/2/stdout", "equals": "null"},
-      {"path": "/protocolScalars/3/stdout", "equals": "1"},
-      {"path": "/protocolScalars/4/stdout", "equals": "[]"}
+      {
+        "path": "/destination/ok",
+        "equals": true
+      },
+      {
+        "path": "/configuredDestination/ok",
+        "equals": true
+      },
+      {
+        "path": "/platformDestinationMode/matches",
+        "equals": true
+      },
+      {
+        "path": "/invalidDestinationMode/error/code",
+        "equals": "invalid_destination"
+      },
+      {
+        "path": "/emptyDestination/error/code",
+        "equals": "invalid_destination"
+      },
+      {
+        "path": "/invalidPreparation/error/code",
+        "equals": "invalid_argument"
+      },
+      {
+        "path": "/consumedPreparation/error/code",
+        "equals": "invalid_argument"
+      },
+      {
+        "path": "/changedPreparation/error/code",
+        "equals": "invalid_argument"
+      },
+      {
+        "path": "/printInvalid/ok",
+        "equals": false
+      },
+      {
+        "path": "/printInvalid/error/code",
+        "equals": "invalid_argument"
+      },
+      {
+        "path": "/callback/error/code",
+        "equals": "invalid_argument"
+      },
+      {
+        "path": "/registration/ok",
+        "equals": true
+      },
+      {
+        "path": "/registration/value/selector",
+        "equals": "4dpdf:0123456789abcdef0123456789abcdef"
+      },
+      {
+        "path": "/invalidRegistration/ok",
+        "equals": false
+      },
+      {
+        "path": "/invalidRegistration/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/pending/error/code",
+        "equals": "pending"
+      },
+      {
+        "path": "/timeout/error/code",
+        "equals": "indeterminate"
+      },
+      {
+        "path": "/completion/ok",
+        "equals": true
+      },
+      {
+        "path": "/completion/value/outcome",
+        "equals": "succeeded"
+      },
+      {
+        "path": "/invalidCompletion/ok",
+        "equals": false
+      },
+      {
+        "path": "/invalidCompletion/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/jobCompletion/ok",
+        "equals": true
+      },
+      {
+        "path": "/jobCompletion/value/id",
+        "equals": "ffffffffffffffffffffffffffffffff"
+      },
+      {
+        "path": "/uncertainCompletion/ok",
+        "equals": false
+      },
+      {
+        "path": "/uncertainCompletion/error/code",
+        "equals": "indeterminate"
+      },
+      {
+        "path": "/uncertainAcknowledgement/error/code",
+        "equals": "indeterminate"
+      },
+      {
+        "path": "/canceledCompletion/error/code",
+        "equals": "canceled"
+      },
+      {
+        "path": "/unknownCompletion/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/incompleteCompletion/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/emptyResponse/ok",
+        "equals": false
+      },
+      {
+        "path": "/emptyResponse/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/invalid/ok",
+        "equals": false
+      },
+      {
+        "path": "/invalid/exitCode",
+        "equals": 2
+      },
+      {
+        "path": "/invalid/stdout",
+        "equals": ""
+      },
+      {
+        "path": "/invalid/stderr",
+        "equals": "{\"protocol\":1,\"error\":{\"code\":\"invalid_id\",\"message\":\"invalid registration id: \"}}\n"
+      },
+      {
+        "path": "/invalid/error/code",
+        "equals": "cli_error"
+      },
+      {
+        "path": "/version/ok",
+        "equals": true
+      },
+      {
+        "path": "/version/stdout",
+        "equals": "{\"protocol\":1,\"version\":\"0.1.1\"}\n"
+      },
+      {
+        "path": "/version/stderr",
+        "equals": ""
+      },
+      {
+        "path": "/version/exitCode",
+        "equals": 0
+      },
+      {
+        "path": "/version/value",
+        "equals": {
+          "protocol": 1,
+          "version": "0.1.1"
+        }
+      },
+      {
+        "path": "/protocol/ok",
+        "equals": false
+      },
+      {
+        "path": "/protocol/stdout",
+        "equals": "not json"
+      },
+      {
+        "path": "/protocol/stderr",
+        "equals": ""
+      },
+      {
+        "path": "/protocol/exitCode",
+        "equals": 0
+      },
+      {
+        "path": "/protocol/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/protocolTypes",
+        "length": 2,
+        "each": [
+          {
+            "path": "/ok",
+            "equals": false
+          },
+          {
+            "path": "/stderr",
+            "equals": ""
+          },
+          {
+            "path": "/exitCode",
+            "equals": 0
+          },
+          {
+            "path": "/error/code",
+            "equals": "invalid_protocol"
+          },
+          {
+            "path": "/error/message",
+            "equals": "Unsupported CLI protocol version"
+          },
+          {
+            "path": "/value",
+            "absent": true
+          }
+        ]
+      },
+      {
+        "path": "/protocolTypes/0/stdout",
+        "equals": "{\"protocol\":true,\"id\":\"invalid\"}"
+      },
+      {
+        "path": "/protocolTypes/1/stdout",
+        "equals": "{\"protocol\":false,\"id\":\"invalid\"}"
+      },
+      {
+        "path": "/protocolNull/ok",
+        "equals": false
+      },
+      {
+        "path": "/protocolNull/stdout",
+        "equals": "{\"protocol\":null,\"id\":\"invalid\"}"
+      },
+      {
+        "path": "/protocolNull/stderr",
+        "equals": ""
+      },
+      {
+        "path": "/protocolNull/exitCode",
+        "equals": 0
+      },
+      {
+        "path": "/protocolNull/error/code",
+        "equals": "invalid_protocol"
+      },
+      {
+        "path": "/protocolNull/error/message",
+        "equals": "Unsupported CLI protocol version"
+      },
+      {
+        "path": "/protocolNull/value",
+        "absent": true
+      },
+      {
+        "path": "/protocolScalars",
+        "length": 5,
+        "each": [
+          {
+            "path": "/ok",
+            "equals": false
+          },
+          {
+            "path": "/stderr",
+            "equals": ""
+          },
+          {
+            "path": "/exitCode",
+            "equals": 0
+          },
+          {
+            "path": "/error/code",
+            "equals": "invalid_protocol"
+          },
+          {
+            "path": "/error/message",
+            "equals": "CLI response must be a JSON object"
+          },
+          {
+            "path": "/value",
+            "absent": true
+          }
+        ]
+      },
+      {
+        "path": "/protocolScalars/0/stdout",
+        "equals": "true"
+      },
+      {
+        "path": "/protocolScalars/1/stdout",
+        "equals": "false"
+      },
+      {
+        "path": "/protocolScalars/2/stdout",
+        "equals": "null"
+      },
+      {
+        "path": "/protocolScalars/3/stdout",
+        "equals": "1"
+      },
+      {
+        "path": "/protocolScalars/4/stdout",
+        "equals": "[]"
+      }
     ]
   },
   "execution": {
-    "successPaths": ["/fileArgument", "/folderArgument", "/renamedExecutable"],
+    "successPaths": [
+      "/fileArgument",
+      "/folderArgument",
+      "/renamedExecutable"
+    ],
     "assertions": [
-      {"path": "/renamedExecutable", "equals": {"ok": true, "stdout": "{\"protocol\":1,\"version\":\"0.1.0\"}\n", "stderr": "", "exitCode": 0}},
-      {"path": "/missing/ok", "equals": false},
-      {"path": "/missing/error/code", "equals": "missing_executable"},
-      {"path": "/missing/exitCode", "absent": true},
-      {"path": "/unsupported/ok", "equals": false},
-      {"path": "/unsupported/error/code", "equals": "unsupported_architecture"},
-      {"path": "/unsupported/exitCode", "absent": true},
-      {"path": "/launch/ok", "equals": false},
-      {"path": "/launch/error/code", "equals": "launch_failed"},
-      {"path": "/launch/exitCode", "absent": true},
-      {"path": "/rejectedArguments", "length": 9, "each": [
-        {"path": "/result", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "Arguments must be Text, File or Folder"}}}
-      ]},
-      {"path": "/rejectedNul", "length": 3, "each": [
-        {"path": "", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "NUL is not permitted in process arguments"}}}
-      ]},
-      {"path": "/missingFile", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "Executable File and arguments Collection are required"}}},
-      {"path": "/missingArguments", "equals": {"ok": false, "error": {"code": "invalid_argument", "message": "Executable File and arguments Collection are required"}}}
+      {
+        "path": "/renamedExecutable",
+        "equals": {
+          "ok": true,
+          "stdout": "{\"protocol\":1,\"version\":\"0.1.1\"}\n",
+          "stderr": "",
+          "exitCode": 0
+        }
+      },
+      {
+        "path": "/missing/ok",
+        "equals": false
+      },
+      {
+        "path": "/missing/error/code",
+        "equals": "missing_executable"
+      },
+      {
+        "path": "/missing/exitCode",
+        "absent": true
+      },
+      {
+        "path": "/unsupported/ok",
+        "equals": false
+      },
+      {
+        "path": "/unsupported/error/code",
+        "equals": "unsupported_architecture"
+      },
+      {
+        "path": "/unsupported/exitCode",
+        "absent": true
+      },
+      {
+        "path": "/launch/ok",
+        "equals": false
+      },
+      {
+        "path": "/launch/error/code",
+        "equals": "launch_failed"
+      },
+      {
+        "path": "/launch/exitCode",
+        "absent": true
+      },
+      {
+        "path": "/rejectedArguments",
+        "length": 9,
+        "each": [
+          {
+            "path": "/result",
+            "equals": {
+              "ok": false,
+              "error": {
+                "code": "invalid_argument",
+                "message": "Arguments must be Text, File or Folder"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "path": "/rejectedNul",
+        "length": 3,
+        "each": [
+          {
+            "path": "",
+            "equals": {
+              "ok": false,
+              "error": {
+                "code": "invalid_argument",
+                "message": "NUL is not permitted in process arguments"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "path": "/missingFile",
+        "equals": {
+          "ok": false,
+          "error": {
+            "code": "invalid_argument",
+            "message": "Executable File and arguments Collection are required"
+          }
+        }
+      },
+      {
+        "path": "/missingArguments",
+        "equals": {
+          "ok": false,
+          "error": {
+            "code": "invalid_argument",
+            "message": "Executable File and arguments Collection are required"
+          }
+        }
+      }
     ]
   }
 }
