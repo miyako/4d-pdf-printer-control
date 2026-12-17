@@ -68,6 +68,18 @@ prints a one-page fixture and checks its text using `pdftotext`. It retains the
 PDF and result in `build/pdf-print-probe.*`; this is an opt-in sample, not a
 completion guarantee. Supply `--component` with an unpacked compiled `.4dbase`
 to probe that artifact instead of source.
+The Windows equivalent is deliberately separate and more restrictive. After
+owner authorization, run:
+`python scripts\test_windows_pdf_print.py --tool4d "C:\path\to\tool4d.exe" --output "C:\path\to\new-probe.pdf" --confirm-printer-installed --confirm-real-print`.
+It requires native Windows x64 on build 26100 or newer,
+the exact-revision native Windows CLI build manifest, the installed idle
+`Generic Print to PDF (Silent)` queue, and `pdftotext`. It refuses existing
+outputs, observes the spooler document name, and never installs or configures
+the printer. This command submits a real print job only after both explicit
+acknowledgements; do not run it without owner authorization. For an unpacked
+compiled `.4dbase`, add `--component C:\path\to\component.4dbase`. Missing,
+timed-out or ambiguous job evidence is not success; inspect the retained
+staging folder before considering any retry.
 The workflow contract retains nonpublishing **CI**, source-only **Bump
 version**, and separately authorized **Build**. The release policy is unsigned
 by default; workflow setup also requires the six user-managed Actions secret
