@@ -142,7 +142,7 @@ jobs:
         if: needs.preflight.outputs.windows_signing == 'true'
         run: >-
           python scripts/windows_signing.py finalize
-          --signed-artifact build/central-signed
+          --signed-artifact build/central-signed/windows-signed-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         id: windows_release
         with:

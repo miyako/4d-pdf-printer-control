@@ -355,7 +355,8 @@ def validate(root=ROOT):
             and verify_steps[4].get("run") == "python scripts/windows_signing.py finalize"
             and verify_steps[5].get("if") == "needs.preflight.outputs.windows_signing == 'true'"
             and verify_steps[5].get("run") ==
-            "python scripts/windows_signing.py finalize --signed-artifact build/central-signed"
+            "python scripts/windows_signing.py finalize --signed-artifact "
+            "build/central-signed/windows-signed-${{ github.run_id }}-${{ github.run_attempt }}"
             and verify_steps[6].get("uses") == "actions/upload-artifact@v4"
             and verify_steps[6].get("with") == {
                 "name": "cli-windows-release", "path": "build/windows-x64/*",

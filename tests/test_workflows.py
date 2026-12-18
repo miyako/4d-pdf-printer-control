@@ -210,6 +210,8 @@ class WorkflowTests(unittest.TestCase):
                 path="build/unverified"),
             lambda d: d["jobs"]["windows_sign"].update(
                 permissions={"contents": "read"}),
+            lambda d: d["jobs"]["windows_verify"]["steps"][5].update(
+                run="python scripts/windows_signing.py finalize --signed-artifact build/central-signed"),
             lambda d: d["jobs"]["preflight"]["outputs"].update(windows_signing="false"),
         )
         original = (self.root / ".github/workflows/build.yml").read_text()
