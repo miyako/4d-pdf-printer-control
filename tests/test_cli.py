@@ -130,7 +130,7 @@ class ContractTests:
         self.assertEqual(result.stderr, stderr)
 
     def test_version(self):
-        self.assert_result(["--version"], 0, b'{"protocol":1,"version":"0.1.1"}\n', b"")
+        self.assert_result(["--version"], 0, b'{"protocol":1,"version":"0.1.2"}\n', b"")
 
     def test_destination(self):
         self.assertIn(" ", str(self.executable))

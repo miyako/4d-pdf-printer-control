@@ -2,7 +2,7 @@
 
 `cs.PdfPrinter.Printer.new(target : Text)` uses `macOS-universal` on macOS and
 requires explicit `Windows-x64` on Windows. The bundled CLI version response is
-`{"protocol":1,"version":"0.1.1"}`.
+`{"protocol":1,"version":"0.1.2"}`.
 
 ## Operations
 
