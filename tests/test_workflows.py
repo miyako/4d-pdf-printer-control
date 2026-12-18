@@ -220,6 +220,24 @@ class WorkflowTests(unittest.TestCase):
                     workflow_contract.validate(self.root)
                 (self.root / ".github/workflows/build.yml").write_text(original)
 
+    def test_compile_and_publish_survive_skipped_windows_signer_but_stay_gated(self):
+        jobs = self.document("build")["jobs"]
+        self.assertIn("always()", jobs["compile"]["if"])
+        self.assertIn("needs.windows_verify.result == 'success'", jobs["compile"]["if"])
+        cases = (
+            lambda d: d["jobs"]["compile"].pop("if"),
+            lambda d: d["jobs"]["publish"].pop("if"),
+            lambda d: d["jobs"]["compile"].update(**{"if": "always()"}),
+            lambda d: d["jobs"]["publish"].update(**{"if": "always()"}),
+        )
+        original = (self.root / ".github/workflows/build.yml").read_text()
+        for action in cases:
+            with self.subTest(action=action):
+                self.mutate("build", action)
+                with self.assertRaises(ValueError):
+                    workflow_contract.validate(self.root)
+                (self.root / ".github/workflows/build.yml").write_text(original)
+
 
 if __name__ == "__main__":
     unittest.main()

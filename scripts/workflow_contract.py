@@ -219,8 +219,9 @@ def validate(root=ROOT):
             elif (name, job_name) == ("build", "windows_verify"):
                 permissions = {"contents": "read", "actions": "read"}
             require(job.get("permissions") == permissions, "unexpected job write permission")
-            require(name == "ci" or (job_name in {"windows_sign", "windows_verify"} and "if" in job)
-                    or "if" not in job, "release jobs cannot bypass acceptance")
+            require(name == "ci" or (job_name in {"windows_sign", "windows_verify", "compile", "publish"}
+                                     and "if" in job) or "if" not in job,
+                    "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
             for step in job.get("steps", []):
                 require("continue-on-error" not in step, "step failure bypass prohibited")
@@ -361,6 +362,15 @@ def validate(root=ROOT):
                 "if-no-files-found": "error", "retention-days": 7},
             "Windows verification must produce the exact manifest-bound native artifact")
     compile_job = build["jobs"]["compile"]
+    # A policy-skipped windows_sign must not skip compile/publish through implicit success().
+    compile_condition = ("always() && needs.preflight.result == 'success' && "
+                         "needs.native.result == 'success' && needs.windows_verify.result == 'success'")
+    publish_condition = ("always() && needs.preflight.result == 'success' && "
+                         "needs.compile.result == 'success'")
+    require(" ".join(str(compile_job.get("if", "")).split()) == compile_condition,
+            "compile must run only after successful native and Windows verification")
+    require(" ".join(str(build["jobs"]["publish"].get("if", "")).split()) == publish_condition,
+            "publish must require successful compile and must survive a skipped Windows signer")
     windows_downloads = [step["with"]["name"] for step in compile_job["steps"]
                          if step.get("uses") == "actions/download-artifact@v4"
                          and step.get("with", {}).get("path") == "build/windows-x64"]
